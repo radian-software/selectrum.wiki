@@ -2,7 +2,7 @@ This is a command to replace the default `yank-pop`. It lets you choose in the `
 
 ``` elisp
 ;; Ref: https://www.gnu.org/software/emacs/manual/html_node/eintr/yank.html
-(defun toki-yank-pop (&optional arg)
+(defun my-yank-pop (&optional arg)
   "Paste a previously killed string.
 With just \\[universal-argument] as ARG, put point at beginning,
 and mark at end.  Otherwise, put point at the end, and mark at
