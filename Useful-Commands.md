@@ -1,3 +1,5 @@
+# Kill Ring
+
 This is a command to replace the default `yank-pop`. It lets you choose in the `kill-ring`:
 
 ``` elisp
@@ -32,4 +34,44 @@ This is like `yank-pop'.  The differences are:
     (if (consp arg)
         (goto-char (prog1 (mark t)
                      (set-marker (mark-marker) (point) (current-buffer)))))))
+```
+
+# Isearch
+
+You can use these commands to pick an element from isearch history and drop back
+into search:
+
+```elisp
+(defun isearch--switch-direction-on-fail+ ()
+  (when (isearch-fail-pos)
+    (isearch-repeat-backward)))
+
+(define-key isearch-mode-map (kbd "C-c r") 'isearch-history-from-isearch+)
+(defun isearch-history-from-isearch+ ()
+  (interactive)
+  (with-isearch-suspended
+   (let* ((history (if isearch-regexp
+                       regexp-search-ring
+                     search-ring))
+          (selectrum-should-sort-p nil)
+          (x (completing-read "Isearch History: " history)))
+     (setq isearch-new-string x)
+     (setq isearch-new-message x)))
+  (isearch--switch-direction-on-fail+))
+
+(global-set-key (kbd "C-c r") 'isearch-history+)
+(defun isearch-history+ ()
+  (interactive)
+  (let* ((history (append (list (car search-ring)
+                                (car regexp-search-ring))
+                          (cdr search-ring)
+                          (cdr regexp-search-ring)))
+         (selectrum-should-sort-p nil)
+         (x (completing-read "Isearch History: " history)))
+    (isearch-forward (member x regexp-search-ring) t)
+    (setq isearch-yank-flag t)
+    (isearch-process-search-string
+     x
+     (mapconcat 'isearch-text-char-description x ""))
+    (isearch--switch-direction-on-fail+)))
 ```
