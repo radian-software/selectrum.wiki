@@ -76,7 +76,8 @@ into search:
     (isearch--switch-direction-on-fail+)))
 ```
 
-# Swiper-like Line Jumping
+# Jumping to Lines
+## Swiper-like Line Jumping
 
 For those who want it, here is a command to jump to the beginning of a matching line.
 
@@ -109,4 +110,85 @@ For those who want it, here is a command to jump to the beginning of a matching 
         current-line))
     (beginning-of-line-text 1)))
 
+```
+
+## Jumping to Outline Headings
+
+Except for formatting the headings, this is basically the same the above example.
+
+```elisp
+(defvar selectrum-outline-history nil
+  "History of chosen headings for `selectrum-outline'.")
+(defun selectrum-outline ()
+  "Jump to a heading.  Regexps are pre-defined. Obeys narrowing."
+  (interactive)
+  (let ((selectrum-should-sort-p)) ; Headings should stay in order of appearance.
+    ;; Just use Org's built-in features when applicable.
+    (if (eq major-mode 'org-mode)
+        (let ((org-outline-path-complete-in-steps)
+              (org-goto-interface 'outline-path-completion))
+          (org-goto))
+
+      ;; Otherwise, have to walk the buffer manually.
+      (let* ((heading-regexp
+              (cl-case major-mode
+                ;; Groups: (1) level determinant, (2) heading text.
+                ;; The top level is 0, for a zero-length determinant.
+                (emacs-lisp-mode "^;;;\\(?1:;*\\)[[:blank:]]*\\(?2:[[:alnum:]].*\\)\\'")
+                (python-mode "^##\\(?1:#*\\)[[:blank:]]*\\(?2:[[:alnum:]].*\\)\\'")))
+
+             ;; Get the basic information of each heading in the accessible portion of the buffer.
+             (headings
+              (cl-loop with buffer-text-lines = (split-string (buffer-string) "\n")
+                       for txt in buffer-text-lines
+                       for num from 1 to (1- (length buffer-text-lines))
+                       ;; Only get the heading lines.
+                       when (string-match heading-regexp txt)
+                       ;; Heading text, Outline level, Line number
+                       collect (list (match-string-no-properties 2 txt)
+                                     (length (match-string-no-properties 1 txt))
+                                     num)))
+
+             ;; Create the prefix headings ("H1", "H1/h2", etc.)
+             (formatted-headings
+              (cl-loop
+               ;; Variables for walking the tree.
+               with prefix-list = '()   ; List of parent headings.
+               ;; with prev-heading = nil
+               with prev-heading-level = 0
+               with prev-heading-text = nil
+               ;; for curr-heading in headings
+               for (heading-text heading-level line-num) in headings
+               collect (progn
+                         ;; Check if we've moved to a different level.
+                         (when (/= heading-level prev-heading-level)
+                           ;; Update the prefix-list appropriately.
+                           (setq prefix-list (if (> heading-level prev-heading-level)
+                                                 (append prefix-list (list prev-heading-text))
+                                               (cl-subseq prefix-list 0 heading-level)))
+                           ;; Update prev-heading-level to current.
+                           (setq prev-heading-level heading-level))
+
+                         ;; Always update the previous heading.
+                         (setq prev-heading-text heading-text)
+
+                         ;; Return the propertized string, joining current heading
+                         ;; with the new prefix-list.
+                         (propertize (concat (string-join prefix-list "/")
+                                             (and prefix-list "/")
+                                             heading-text)
+                                     'line-num line-num))))
+             ;; Get the desired heading.
+             (chosen-heading (completing-read "Heading: " formatted-headings
+                                              nil t nil
+                                              'selectrum-outline-history))
+             ;; Get the line number for that heading, and the current line number.
+             (chosen-line-number (get-text-property 0 'line-num chosen-heading))
+             (current-line-number (line-number-at-pos (point))))
+
+        ;; Now do the actual movement, but first push mark.
+        (push-mark (point) t)
+        ;; Using `goto-line' isn't recommended for non-interactive use.
+        (forward-line (- chosen-line-number current-line-number))
+        (beginning-of-line-text 1)))))
 ```
