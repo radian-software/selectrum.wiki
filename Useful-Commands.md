@@ -155,7 +155,6 @@ Except for formatting the headings, this is basically the same as the above exam
               (cl-loop
                ;; Variables for walking the tree.
                with prefix-list = '()   ; List of parent headings.
-               ;; with prev-heading = nil
                with prev-heading-level = 0
                with prev-heading-text = nil
                ;; for curr-heading in headings
