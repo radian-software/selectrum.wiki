@@ -81,46 +81,47 @@ into search:
 
 For those who want it, here is a command to jump to the beginning of a matching line.
 
-```elisp
+```el
 (defvar selectrum-swiper-history nil
   "Submission history for `selectrum-swiper'.")
 
 (defun selectrum-swiper ()
   "Search for a matching line and jump to the beginning of its text.  Obeys narrowing."
   (interactive)
-  (let ((current-line (line-number-at-pos (point) t))
-        (selectrum-should-sort-p nil)
-        (minimum-line-number (line-number-at-pos (point-min) t))
-        (buffer-text-lines (split-string (buffer-string) "\n")))
-    (push-mark (point) t)
-    (forward-line
-     (- (get-text-property
-         0 'line-num
-         (completing-read "Line matching: "
-                          (cl-loop for txt in buffer-text-lines
-                                   for num from minimum-line-number to (+ minimum-line-number
-                                                                          (1- (length buffer-text-lines)))
-                                   unless (string-empty-p txt) ; Just skip empty lines.
-                                   collect (propertize  txt
-                                                        'selectrum-candidate-display-prefix
-                                                        (concat "L" (number-to-string num) ": ")
-                                                        'line-num num))
-                          nil t nil
-                          'selectrum-swiper-history))
-        current-line))
-    (beginning-of-line-text 1)))
+  (let* ((selectrum-should-sort-p nil)
+        (line-choices (cl-loop
+                       with minimum-line-number = (line-number-at-pos (point-min) t)
+                       with buffer-text-lines = (split-string (buffer-string) "\n")
+                       for txt in buffer-text-lines
+                       for num from minimum-line-number to (+ minimum-line-number
+                                                              (1- (length buffer-text-lines)))
+                       unless (string-empty-p txt) ; Just skip empty lines.
+                       collect (propertize  txt
+                                            'selectrum-candidate-display-prefix
+                                            (concat "L" (number-to-string num) ": ")
+                                            'line-num num)))
+        (chosen-line (completing-read "Line matching: "
+                                      line-choices
+                                      nil t nil
+                                      'selectrum-swiper-history))
+        (chosen-line-number (get-text-property 0 'line-num chosen-line))
+        (current-line-number (line-number-at-pos (point) t)))
 
+    (push-mark (point) t)
+    (forward-line (- chosen-line-number current-line-number))
+    (beginning-of-line-text 1)))
 ```
+
 
 ## Jumping to Outline Headings
 
-Except for formatting the headings, this is basically the same the above example.
+Except for formatting the headings, this is basically the same as the above example.
 
 ```elisp
 (defvar selectrum-outline-history nil
   "History of chosen headings for `selectrum-outline'.")
 (defun selectrum-outline ()
-  "Jump to a heading.  Regexps are pre-defined. Obeys narrowing."
+  "Jump to a heading.  Regexps are pre-defined.  Obeys narrowing."
   (interactive)
   (let ((selectrum-should-sort-p)) ; Headings should stay in order of appearance.
     ;; Just use Org's built-in features when applicable.
@@ -149,7 +150,7 @@ Except for formatting the headings, this is basically the same the above example
                                      (length (match-string-no-properties 1 txt))
                                      num)))
 
-             ;; Create the prefix headings ("H1", "H1/h2", etc.)
+             ;; Create the formatted headings ("H1", "H1/h2", etc.)
              (formatted-headings
               (cl-loop
                ;; Variables for walking the tree.
