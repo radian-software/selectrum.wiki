@@ -130,7 +130,7 @@ Except for formatting the headings, this is basically the same as the above exam
               (org-goto-interface 'outline-path-completion))
           (org-goto))
 
-      ;; Otherwise, have to walk the buffer manually.
+      ;; Otherwise, have to find and format headings manually.
       (let* ((heading-regexp
               (cl-case major-mode
                 ;; Groups: (1) level determinant, (2) heading text.
@@ -153,11 +153,10 @@ Except for formatting the headings, this is basically the same as the above exam
              ;; Create the formatted headings ("H1", "H1/h2", etc.)
              (formatted-headings
               (cl-loop
-               ;; Variables for walking the tree.
+               ;; Variables for keeping track of heading "path".
                with prefix-list = '()   ; List of parent headings.
                with prev-heading-level = 0
                with prev-heading-text = nil
-               ;; for curr-heading in headings
                for (heading-text heading-level line-num) in headings
                collect (progn
                          ;; Check if we've moved to a different level.
