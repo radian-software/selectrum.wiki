@@ -202,8 +202,8 @@ Except for formatting the headings, this is basically the same as the above exam
 Simple function to list recent files using Selectrum. I bind to `C-x C-r`.
 
 ```el
-(defun selectrum-recentf ()
-  "Use `selectrum' to open a recent file."
+(defun recentf-open-files+ ()
+  "Use `completing-read' to open a recent file."
   (interactive)
   (let ((files (mapcar 'abbreviate-file-name recentf-list)))
     (find-file (completing-read "Find recent file: " files nil t))))
