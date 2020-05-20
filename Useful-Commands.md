@@ -211,7 +211,8 @@ Switch to open buffer or recent file. Narrow to hidden buffer with `" "` prefix,
                                          (eq buf cb))
                                        (buffer-list))))
                      (files (cl-delete-if (lambda (f) (string= f bf))
-                                          (copy-sequence recentf-list))))
+                                          (copy-sequence recentf-list)))
+                     (candidates ()))
                 (cond ((string-prefix-p " " input)
                        (setq input (substring input 1))
                        (setq candidates
