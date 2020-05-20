@@ -1,3 +1,7 @@
+# READ THIS FIRST
+
+Try to keep commands independent from `selectrum` when possible.
+
 # Kill Ring
 
 This is a command to replace the default `yank-pop`. It lets you choose in the `kill-ring`:
