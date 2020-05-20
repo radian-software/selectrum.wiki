@@ -202,7 +202,7 @@ Simple function to list recent files using Selectrum. I bind to `C-x C-r`.
   "Use `selectrum' to open a recent file."
   (interactive)
   (let ((files (mapcar 'abbreviate-file-name recentf-list)))
-    (find-file (selectrum-completing-read "Find recent file: " files nil t))))
+    (find-file (completing-read "Find recent file: " files nil t))))
 ```
 
 ## Switch to buffer or recent file
