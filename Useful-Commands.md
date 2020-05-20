@@ -192,8 +192,20 @@ Except for formatting the headings, this is basically the same as the above exam
         (beginning-of-line-text 1)))))
 ```
 
-# Switching buffers
+# Switching buffers / files
 
+## Switch to recent file
+Simple function to list recent files using Selectrum. I bind to `C-x C-r`.
+
+```el
+(defun selectrum-recentf ()
+  "Use `selectrum' to open a recent file."
+  (interactive)
+  (let ((files (mapcar 'abbreviate-file-name recentf-list)))
+    (find-file (selectrum-completing-read "Find recent file: " files nil t))))
+```
+
+## Switch to buffer or recent file
 Switch to open buffer or recent file. Narrow to hidden buffer with `" "` prefix, to files with `"f "` prefix and to buffers with `"b "` prefix.
 
 ```elisp
