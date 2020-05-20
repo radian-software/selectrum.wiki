@@ -194,7 +194,7 @@ Except for formatting the headings, this is basically the same as the above exam
 
 # Switching buffers
 
-Switch to open buffer or recent file. Filter to hidden buffer with " " prefix, to files with "f " prefix and to buffers with "b " prefix.
+Switch to open buffer or recent file. Narrow to hidden buffer with " " prefix, to files with "f " prefix and to buffers with "b " prefix.
 
 ```elisp
 (defun selectrum-switch-buffer+ ()
