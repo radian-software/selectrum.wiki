@@ -125,7 +125,9 @@ Except for formatting the headings, this is basically the same as the above exam
 (defun jump-to-heading ()
   "Jump to a heading.  Regexps are pre-defined.  Obeys narrowing."
   (interactive)
-  (let ((selectrum-should-sort-p)) ; Headings should stay in order of appearance.
+  (let ((selectrum-should-sort-p) ; Headings should stay in order of appearance.
+        ;; Can't seem to get text properties working everywhere.
+        (using-selectrum (bound-and-true-p selectrum-mode)))
     ;; Just use Org's built-in features when applicable.
     (if (eq major-mode 'org-mode)
         (let ((org-outline-path-complete-in-steps)
@@ -178,20 +180,29 @@ Except for formatting the headings, this is basically the same as the above exam
                          ;; by default with `completing-read', so the most compatible method might
                          ;; be to just include the line number at the front of the string and then
                          ;; extract it as a target.  This should work with Icomplete.
-                         (format "L%d:%s"
-                                 line-num
-                                 (concat (string-join prefix-list "/")
-                                         (and prefix-list "/") heading-text)))))
+                         ;;
+                         ;; Please update if there's a better way.
+                         (if using-selectrum
+                             (propertize (concat (string-join prefix-list "/")
+                                                 (and prefix-list "/")
+                                                 heading-text)
+                                         'line-num line-num)
+                             (format "L%d:%s"
+                                     line-num
+                                     (concat (string-join prefix-list "/")
+                                             (and prefix-list "/") heading-text))))))
              ;; Get the desired heading.
-             (chosen-heading (completing-read "Heading: " formatted-headings
+             (chosen-heading (completing-read "Jump to heading: " formatted-headings
                                               nil t nil
-                                              'selectrum-outline-history))
+                                              'jump-to-heading-history))
              ;; Get the line number for that heading.
-             (chosen-line-number (string-to-number
-                                  (substring (seq-take-while (lambda (char)
-                                                               (not (char-equal ?: char)))
-                                                             chosen-heading)
-                                             1)))
+             (chosen-line-number (if using-selectrum
+                                     (get-text-property 0 'line-num chosen-heading)
+                                   (string-to-number
+                                    (substring (seq-take-while (lambda (char)
+                                                                 (not (char-equal ?: char)))
+                                                               chosen-heading)
+                                               1))))
              ;; Get the current line number to determine the travel distance.
              (current-line-number (line-number-at-pos (point))))
 
@@ -201,6 +212,7 @@ Except for formatting the headings, this is basically the same as the above exam
         (forward-line (- chosen-line-number current-line-number))
         (beginning-of-line-text 1)))))
 ```
+
 
 
 # Switching buffers / files
