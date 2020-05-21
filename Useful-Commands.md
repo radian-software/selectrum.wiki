@@ -120,9 +120,9 @@ For those who want it, here is a command to jump to the beginning of a matching 
 Except for formatting the headings, this is basically the same as the above example.
 
 ```elisp
-(defvar selectrum-outline-history nil
-  "History of chosen headings for `selectrum-outline'.")
-(defun selectrum-outline ()
+(defvar jump-to-heading-history nil
+  "History of chosen headings for `jump-to-heading'.")
+(defun jump-to-heading ()
   "Jump to a heading.  Regexps are pre-defined.  Obeys narrowing."
   (interactive)
   (let ((selectrum-should-sort-p)) ; Headings should stay in order of appearance.
@@ -137,8 +137,9 @@ Except for formatting the headings, this is basically the same as the above exam
               (cl-case major-mode
                 ;; Groups: (1) level determinant, (2) heading text.
                 ;; The top level is 0, for a zero-length determinant.
-                (emacs-lisp-mode "^;;;\\(?1:;*\\)[[:blank:]]*\\(?2:[[:alnum:]].*\\)\\'")
-                (python-mode "^##\\(?1:#*\\)[[:blank:]]*\\(?2:[[:alnum:]].*\\)\\'")))
+                (emacs-lisp-mode "^;;;\\(?1:;*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
+                (python-mode "^##\\(?1:\\**\\|#*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
+                (t (user-error "No headings defined for mode: %s" major-mode))))
 
              ;; Get the basic information of each heading in the accessible portion of the buffer.
              (headings
@@ -152,7 +153,7 @@ Except for formatting the headings, this is basically the same as the above exam
                                      (length (match-string-no-properties 1 txt))
                                      num)))
 
-             ;; Create the formatted headings ("H1", "H1/h2", etc.)
+             ;; Create the prefix headings ("H1", "H1/h2", etc.)
              (formatted-headings
               (cl-loop
                ;; Variables for keeping track of heading "path".
@@ -173,18 +174,25 @@ Except for formatting the headings, this is basically the same as the above exam
                          ;; Always update the previous heading.
                          (setq prev-heading-text heading-text)
 
-                         ;; Return the propertized string, joining current heading
-                         ;; with the new prefix-list.
-                         (propertize (concat (string-join prefix-list "/")
-                                             (and prefix-list "/")
-                                             heading-text)
-                                     'line-num line-num))))
+                         ;; While Selectrum doesn't do it, it seems properties are stripped away
+                         ;; by default with `completing-read', so the most compatible method might
+                         ;; be to just include the line number at the front of the string and then
+                         ;; extract it as a target.  This should work with Icomplete.
+                         (format "L%d:%s"
+                                 line-num
+                                 (concat (string-join prefix-list "/")
+                                         (and prefix-list "/") heading-text)))))
              ;; Get the desired heading.
              (chosen-heading (completing-read "Heading: " formatted-headings
                                               nil t nil
                                               'selectrum-outline-history))
-             ;; Get the line number for that heading, and the current line number.
-             (chosen-line-number (get-text-property 0 'line-num chosen-heading))
+             ;; Get the line number for that heading.
+             (chosen-line-number (string-to-number
+                                  (substring (seq-take-while (lambda (char)
+                                                               (not (char-equal ?: char)))
+                                                             chosen-heading)
+                                             1)))
+             ;; Get the current line number to determine the travel distance.
              (current-line-number (line-number-at-pos (point))))
 
         ;; Now do the actual movement, but first push mark.
@@ -193,6 +201,7 @@ Except for formatting the headings, this is basically the same as the above exam
         (forward-line (- chosen-line-number current-line-number))
         (beginning-of-line-text 1)))))
 ```
+
 
 # Switching buffers / files
 
