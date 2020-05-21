@@ -1,6 +1,4 @@
-# READ THIS FIRST
-
-Try to keep commands independent from `selectrum` when possible.
+**When creating commands based on Selectrum, try to think about whether they actually need to use `selectrum-read` specifically. Can you make them work using just `completing-read`? If so, your commands will be useful to everybody, not just Selectrum users!**
 
 # Kill Ring
 
