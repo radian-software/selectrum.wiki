@@ -79,41 +79,55 @@ into search:
 ```
 
 # Jumping to Lines
-## Swiper-like Line Jumping
+## Swiper-like Jumping to Matching Lines
 
 For those who want it, here is a command to jump to the beginning of a matching line.
 
-```el
-(defvar selectrum-swiper-history nil
-  "Submission history for `selectrum-swiper'.")
-
-(defun selectrum-swiper ()
+```elisp
+(defvar jump-to-matching-line-history nil
+  "Submission history for `jump-to-matching-line'.")
+(defun jump-to-matching-line ()
   "Search for a matching line and jump to the beginning of its text.  Obeys narrowing."
   (interactive)
   (let* ((selectrum-should-sort-p nil)
-        (line-choices (cl-loop
-                       with minimum-line-number = (line-number-at-pos (point-min) t)
-                       with buffer-text-lines = (split-string (buffer-string) "\n")
-                       for txt in buffer-text-lines
-                       for num from minimum-line-number to (+ minimum-line-number
-                                                              (1- (length buffer-text-lines)))
-                       unless (string-empty-p txt) ; Just skip empty lines.
-                       collect (propertize  txt
-                                            'selectrum-candidate-display-prefix
-                                            (concat "L" (number-to-string num) ": ")
-                                            'line-num num)))
-        (chosen-line (completing-read "Line matching: "
-                                      line-choices
-                                      nil t nil
-                                      'selectrum-swiper-history))
-        (chosen-line-number (get-text-property 0 'line-num chosen-line))
+         ;; Check if can use the prefixing text property for better formatting.
+         ;; It's slightly more convenient when going back through history.
+         ;; Otherwise, target line number is just included in front of the line text,
+         ;; but gets included in submission history.
+         ;; Please update if there's a better way.
+         (using-selectrum (bound-and-true-p selectrum-mode))
+         ;; Get accessible buffer content.
+         (line-choices (cl-loop
+                        with minimum-line-number = (line-number-at-pos (point-min) t)
+                        with buffer-text-lines = (split-string (buffer-string) "\n")
+                        for txt in buffer-text-lines
+                        for num from minimum-line-number to (+ minimum-line-number
+                                                               (1- (length buffer-text-lines)))
+                        unless (string-empty-p txt) ; Just skip empty lines.
+                        collect (if using-selectrum
+                                    (propertize  txt
+                                                 'selectrum-candidate-display-prefix
+                                                 (concat "L" (number-to-string num) ": ")
+                                                 'line-num num)
+                                  (format "L%d:%s" num txt))))
+        ;; Get the matching line.
+        (chosen-line (completing-read "Jump to matching line: " line-choices
+                                      nil t nil 'jump-to-matching-line-history))
+        ;; Get the corresponding line number.
+        (chosen-line-number (if using-selectrum
+                                (get-text-property 0 'line-num chosen-line)
+                              (string-to-number
+                               (substring (seq-take-while (lambda (char)
+                                                            (not (char-equal ?: char)))
+                                                          chosen-line)
+                                          1))))
+        ;; Get the current line number for determining the travel distance.
         (current-line-number (line-number-at-pos (point) t)))
 
     (push-mark (point) t)
     (forward-line (- chosen-line-number current-line-number))
     (beginning-of-line-text 1)))
 ```
-
 
 ## Jumping to Outline Headings
 
