@@ -1,6 +1,6 @@
 This page lists examples of additional configuration that might be useful with selectrum. 
 
-Examples which show how to integrate selectrum with other packages only present the basic configuration needed to make use of them. You will need to look at the projects READMEs to checkout their other configuration options.
+Examples which show how to integrate selectrum with other packages only present the basic configuration needed to make use of them. You will need to look at the respective projects READMEs to checkout their other configuration options.
 
 # Configuration for [amx](https://github.com/DarwinAwardWinner/amx)
 
