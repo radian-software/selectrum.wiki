@@ -9,12 +9,10 @@ This page lists examples of additional configuration that might be useful with s
 # Configure [orderless](https://github.com/oantolin/orderless)
 
 ```elisp
-(setq completion-styles '(orderless))
 (setq selectrum-refine-candidates-function #'orderless-filter)
 (setq selectrum-highlight-candidates-function #'orderless-highlight-matches)
 ```
-
-Orderless comes with many additional options to configure matching styles. See its README for that.
+For details how to configure the matching styles see the project README.
 
 
 
