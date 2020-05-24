@@ -14,6 +14,7 @@ This page lists examples of additional configuration that might be useful with s
 (setq selectrum-highlight-candidates-function #'orderless-highlight-matches)
 ```
 
+Orderless comes with many additional options to configure matching styles. See its README for that.
 
 
 
