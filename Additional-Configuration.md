@@ -12,7 +12,7 @@ This page lists examples of additional configuration that might be useful with s
 (setq selectrum-refine-candidates-function #'orderless-filter)
 (setq selectrum-highlight-candidates-function #'orderless-highlight-matches)
 ```
-For details how to configure the matching styles see the project README.
+For details how to configure the matching styles see the project [README](https://github.com/oantolin/orderless/blob/master/README.org).
 
 
 
