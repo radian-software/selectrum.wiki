@@ -2,6 +2,7 @@
 
 # Kill Ring
 
+## my-yank-pop
 This is a command to replace the default `yank-pop`. It lets you choose in the `kill-ring`:
 
 ``` elisp
@@ -36,6 +37,35 @@ This is like `yank-pop'.  The differences are:
     (if (consp arg)
         (goto-char (prog1 (mark t)
                      (set-marker (mark-marker) (point) (current-buffer)))))))
+```
+
+## yank-pop+
+This command also provides completion, but otherwise acts as close to the original `yank-pop` as possible.
+
+```el
+(defun yank-pop+ (&optional arg)
+ "Call `yank-pop' with ARG when appropriate, or offer completion."
+ (interactive "*P")
+ (if arg (yank-pop arg)
+   (let* ((old-last-command last-command)
+          (selectrum-should-sort-p nil)
+          (enable-recursive-minibuffers t)
+          (text (completing-read
+                 "Yank: "
+                 (cl-remove-duplicates
+                  kill-ring :test #'string= :from-end t)
+                 nil t nil nil))
+          ;; Find `text' in `kill-ring'.
+          (pos (cl-position text kill-ring :test #'string=))
+          ;; Translate relative to `kill-ring-yank-pointer'.
+          (n (+ pos (length kill-ring-yank-pointer))))
+     (unless (string= text (current-kill n t))
+       (error "Could not setup for `current-kill'"))
+     ;; Restore `last-command' over Selectrum commands.
+     (setq last-command old-last-command)
+     ;; Delegate to `yank-pop' if appropriate or just insert.
+     (if (eq last-command 'yank)
+         (yank-pop n) (insert-for-yank text)))))
 ```
 
 # Isearch
