@@ -370,14 +370,13 @@ by selecting \"magit\", then \"Notes\"."
                 ;; at the end.
                 (cl-loop
                  for line in (split-string (buffer-string) "\n")
-                 when (string-match (rx string-start "* "
+                 when (string-match (rx "* "
                                         (group (1+ (or alnum blank)))
                                         "::"
                                         ;; Include the description, if one exists.
                                         (optional
                                          (0+ blank)
-                                         (group (1+ (or alnum blank))))
-                                        string-end)
+                                         (group (1+ (or alnum blank)))))
                                     line)
                  collect (propertize (match-string 1 line)
                                      'selectrum-candidate-display-suffix
