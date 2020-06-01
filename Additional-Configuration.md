@@ -23,6 +23,19 @@ The built-in `file-name-shadow-mode` works with selectrum out of the box. For ex
 (setq selectrum-highlight-candidates-function #'orderless-highlight-matches)
 ```
 
+# Configuration for [flyspell-correct](https://github.com/d12frosted/flyspell-correct)
 
+The default interface (`flyspell-correct-dummy`), works with `completing-read`, and so with Selectrum. To ensure that you are using the default interface, you can do
 
+```elisp 
+(setq flyspell-correct-interface #'flyspell-correct-dummy)
+```
 
+When `flyspell-correct` provides a list of candidates to `completing-read`, it appends alternative actions the end of the list (`[SAVE]`, `[ACCEPT (session)]`, `[ACCEPT (buffer)]`, and `[SKIP]`). To keep these actions at the end of the list, you can advise `flyspell-correct-dummy` like below.
+
+```elisp
+(advice-add 'flyspell-correct-dummy :around
+              (defun my--fsc-wrapper (func &rest args)
+                (let ((selectrum-should-sort-p nil))
+                  (apply func args))))
+```
