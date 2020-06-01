@@ -4,6 +4,8 @@ Examples which show how to integrate selectrum with other packages only present 
 
 # Complete file names at point
 
+Selectrum gives you the same interface for file completion as for `find-file`. This means the completion does not exit after one path level like with other frameworks and you can conveniently navigate to the path you are interested in.
+
 ```elisp
 (autoload 'ffap-file-at-point "ffap")
 
