@@ -17,8 +17,10 @@ When completing file names in shell modes selectrum gives you the same interface
                            (search-backward fn (line-beginning-position) t)))
                 (list (match-beginning 0)
                       (match-end 0)
-                      #'completion-file-name-table)))))
+                      #'completion-file-name-table)))) 'append)
 ```
+
+With the above you can call the command `completion-at-point` to get file completion with the point after a path name. See also the option `tab-always-indent`.
 
 # Shadowed pathes with file-name-shadow-mode
 
