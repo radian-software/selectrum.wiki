@@ -2,7 +2,23 @@ This page lists examples of additional configuration that might be useful with s
 
 Examples which show how to integrate selectrum with other packages only present the basic configuration needed to make use of them. You will need to look at the respective projects READMEs to checkout their other configuration options.
 
-# Shadowed pathes 
+# Complete file names at point
+
+```elisp
+(autoload 'ffap-file-at-point "ffap")
+
+(add-hook 'completion-at-point-functions
+          (defun complete-path-at-point+ ()
+            (let ((fn (ffap-file-at-point)))
+              (when (and fn      
+                         (save-excursion
+                           (search-backward fn (line-beginning-position) t)))
+                (list (match-beginning 0)
+                      (match-end 0)
+                      #'completion-file-name-table)))))
+```
+
+# Shadowed pathes with file-name-shadow-mode
 
 The built-in `file-name-shadow-mode` works with selectrum out of the box. For example if you want to use it to hide shadowed pathes you can use the following:
 
