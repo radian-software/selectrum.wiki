@@ -2,7 +2,9 @@ This page lists examples of additional configuration that might be useful with s
 
 Examples which show how to integrate selectrum with other packages only present the basic configuration needed to make use of them. You will need to look at the respective projects READMEs to checkout their other configuration options.
 
-# Complete file names at point
+# Configuration for built-ins 
+
+## Complete file names at point
 
 When completing file names in shell/comint selectrum gives you the same interface as you get for `find-file`. This means the completion does not exit after one path level like with other frameworks and you can conveniently navigate to the path you are interested in. If you want to be able to get this file completion mechanism globally you can use the following:
 
@@ -22,7 +24,7 @@ When completing file names in shell/comint selectrum gives you the same interfac
 
 With the above you can call the command `completion-at-point` to get file completion with the point after a path name. See also the option `tab-always-indent`.
 
-# Shadowed pathes with file-name-shadow-mode
+## Shadowed pathes with file-name-shadow-mode
 
 The built-in `file-name-shadow-mode` works with selectrum out of the box. For example if you want to use it to hide shadowed pathes you can use the following:
 
@@ -31,19 +33,21 @@ The built-in `file-name-shadow-mode` works with selectrum out of the box. For ex
       '(invisible t))
 ```
 
-# Configuration for [amx](https://github.com/DarwinAwardWinner/amx)
+# Configuration for external packages
+
+## Sorting for M-x with [amx](https://github.com/DarwinAwardWinner/amx)
 
 ```elisp
 (setq amx-backend 'selectrum)
 ```
-# Configuration for [orderless](https://github.com/oantolin/orderless)
+## Filtering with [orderless](https://github.com/oantolin/orderless)
 
 ```elisp
 (setq selectrum-refine-candidates-function #'orderless-filter)
 (setq selectrum-highlight-candidates-function #'orderless-highlight-matches)
 ```
 
-# Configuration for [flyspell-correct](https://github.com/d12frosted/flyspell-correct)
+## Correcting spelling errors with [flyspell-correct](https://github.com/d12frosted/flyspell-correct)
 
 The default interface (`flyspell-correct-dummy`), works with `completing-read`, and so with Selectrum. To ensure that you are using the default interface, you can do
 
