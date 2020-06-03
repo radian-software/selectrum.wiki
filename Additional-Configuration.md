@@ -15,7 +15,8 @@ When completing file names in shell/comint selectrum gives you the same interfac
           (defun complete-path-at-point+ ()
             (let ((fn (ffap-file-at-point))
                   (fap (thing-at-point 'filename)))
-              (when (and fn
+              (when (and (or fn
+                             (equal "/" fap))
                          (save-excursion
                            (search-backward fap (line-beginning-position) t)))
                 (list (match-beginning 0)
