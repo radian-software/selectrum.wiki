@@ -13,10 +13,11 @@ When completing file names in shell/comint selectrum gives you the same interfac
 
 (add-hook 'completion-at-point-functions
           (defun complete-path-at-point+ ()
-            (let ((fn (ffap-file-at-point)))
-              (when (and fn      
+            (let ((fn (ffap-file-at-point))
+                  (fap (thing-at-point 'filename)))
+              (when (and fn
                          (save-excursion
-                           (search-backward fn (line-beginning-position) t)))
+                           (search-backward fap (line-beginning-position) t)))
                 (list (match-beginning 0)
                       (match-end 0)
                       #'completion-file-name-table)))) 'append)
