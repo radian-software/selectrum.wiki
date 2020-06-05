@@ -355,11 +355,9 @@ The command `selectrum-info` has you select a top-level node, like `"emacs"` or 
         collect (propertize (match-string 1 line)
                             'selectrum-candidate-display-suffix
                             ;; Include the description, if one exists.
-                            (and (match-string 2 line)
-                                 (propertize
-                                  (concat " - " (match-string 2 line)
-                                          " ...")
-                                  'face 'completions-annotation))))))))
+                            (when-let ((desc (match-string 2 line)))
+                              (propertize (concat " - " desc " ...")
+                                          'face 'completions-annotations))))))))
 
 (defun selectrum-info (&optional top-node)
     "Go to a node of an Info topic.  For example, you can go to \"(magit)Notes\"
