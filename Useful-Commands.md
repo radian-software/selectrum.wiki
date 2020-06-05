@@ -328,11 +328,41 @@ Switch to open buffer or recent file. Narrow to hidden buffer with `" "` prefix,
 
 # Info
 ## Jumping to an Info Node
-This selects a top-level node, then a child node.
+The command `selectrum-info` has you select a top-level node, like `"emacs"` or `"elisp"`, and then select a sub-level node. You can also just pass in a top-level node as an argument, like in the example commands `selectrum-info-emacs-manual` or `selectrum-info-elisp-manual`. This is based on the work of the user `Luis-Henriquez-Perez`, [who wrote a similar feature for Counsel](https://github.com/abo-abo/swiper/pull/2310).
 
 ```elisp
-(defun jump-to-info-node ()
-  "Go to a node of an Info topic.  For example, you can go to \"(magit)Notes\"
+(defun selectrum--info-get-child-node (top-node)
+  "Create and select from a list of Info nodes found in the parent node."
+  (save-selected-window
+    (completing-read
+     "Info Sub-Topic: "
+     (with-temp-buffer
+       ;; Some nodes created from multiple files.
+       (info top-node (current-buffer))
+       (cl-loop
+        for line in (split-string (buffer-string) "\n")
+        when (string-match (rx "* "
+                               (group (1+ (or alnum blank)))
+                               "::"
+                               ;; Include the description, if one exists.
+                               (optional
+                                (0+ blank)
+                                (group (1+ (or alnum blank)))))
+                           line)
+        ;; This approach cuts off some descriptions that aren't one one line.
+        ;; That should be okay, but some complete lines will have "..."
+        ;; at the end.
+        collect (propertize (match-string 1 line)
+                            'selectrum-candidate-display-suffix
+                            ;; Include the description, if one exists.
+                            (and (match-string 2 line)
+                                 (propertize
+                                  (concat " - " (match-string 2 line)
+                                          " ...")
+                                  'face 'completions-annotation))))))))
+
+(defun selectrum-info (&optional top-node)
+    "Go to a node of an Info topic.  For example, you can go to \"(magit)Notes\"
 by selecting \"magit\", then \"Notes\"."
   (interactive)
 
@@ -345,53 +375,42 @@ by selecting \"magit\", then \"Notes\"."
            (node-files
             (cl-loop for directory in (or Info-directory-list
                                           Info-default-directory-list)
+                     ;; If the directory exists
                      when (file-directory-p directory)
+                     ;; get all files with ".info" in their name.
                      append (directory-files directory nil "\\.info" t)))
 
            ;; Get the names of the Info nodes, based on the file names.
-           (node-names (cl-loop for file in node-files
-                                do (string-match "\\(.+?\\)\\." file)
-                                collect (match-string 1 file)))
+           (node-names (cl-remove-duplicates
+                        (cl-loop for file in node-files
+                                 do (string-match "\\(.+?\\)\\." file)
+                                 collect (match-string 1 file))
+                        :test #'equal))
 
            ;; Select a top node/topic.
-           (chosen-top-node
-            (completing-read "Info Topic: "
-                             (cl-remove-duplicates node-names :test #'equal)
-                             nil t))
-
-           ;; Get the child nodes for that topic.
-           (child-nodes
-            (save-selected-window
-              (with-temp-buffer
-                ;; Some nodes created from multiple files.
-                (info chosen-top-node (current-buffer))
-                ;; This approach cuts off some descriptions that aren't one one line.
-                ;; That should be okay, but some complete lines will have "..."
-                ;; at the end.
-                (cl-loop
-                 for line in (split-string (buffer-string) "\n")
-                 when (string-match (rx "* "
-                                        (group (1+ (or alnum blank)))
-                                        "::"
-                                        ;; Include the description, if one exists.
-                                        (optional
-                                         (0+ blank)
-                                         (group (1+ (or alnum blank)))))
-                                    line)
-                 collect (propertize (match-string 1 line)
-                                     'selectrum-candidate-display-suffix
-                                     ;; Include the description, if one exists.
-                                     (and (match-string 2 line)
-                                          (propertize
-                                           (concat " - " (match-string 2 line)
-                                                   " ...")
-                                           'face 'selectrum-completion-docsig)))))))
+           (chosen-top-node (cond
+                             ((null top-node)
+                              (completing-read "Info Topic: " node-names nil t))
+                             ((member top-node node-names)
+                              top-node)
+                             (t (error "Top-level Info node does not exist: %s"
+                                       top-node))))
 
            ;; Select a child node.
-           (chosen-child-node (completing-read "Info Sub-Topic: " child-nodes)))
+           (chosen-child-node (selectrum--info-get-child-node chosen-top-node)))
 
       ;; Go to the chosen child node.
       (Info-goto-node (format "(%s)%s" chosen-top-node chosen-child-node)))))
+
+(defun selectrum-info-emacs-manual ()
+  "Like `selectrum-info', but directly choose nodes from the Emacs manual."
+  (interactive)
+  (selectrum-info "emacs"))
+
+(defun selectrum-info-elisp-manual ()
+  "Like `selectrum-info', but directly choose nodes from the Emacs Lisp (Elisp) manual."
+  (interactive)
+  (selectrum-info "elisp"))
 ```
 
 
