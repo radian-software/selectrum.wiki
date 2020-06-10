@@ -160,13 +160,10 @@ For those who want it, here is a command to jump to the beginning of a matching 
 
 ## Jumping to Outline Headings
 
-Except for formatting the headings, this is basically the same as the above example.
+Except for formatting the headings, this command is very similar to the above `selectrum-swiper`. It is functionally similar to `counsel-outline`.
 
-```el
-(defvar selectrum-outline-history nil
-  "History of chosen headings for `selectrum-outline'.")
-
-;;;###autoload
+```elisp
+(defvar selectrum-outline-history nil "History of chosen headings for `selectrum-outline'.")
 (defun selectrum-outline ()
   "Jump to a heading.  Regexps are pre-defined.  Obeys narrowing."
   (interactive)
@@ -188,10 +185,10 @@ Except for formatting the headings, this is basically the same as the above exam
                 (t (user-error "No headings defined for mode: %s" major-mode))))
 
              ;; Get the basic information of each heading in the accessible portion of the buffer.
+             (buffer-contents (split-string (buffer-string) "\n"))
              (headings
-              (cl-loop with buffer-text-lines = (split-string (buffer-string) "\n")
-                       for txt in buffer-text-lines
-                       for num from 1 to (1- (length buffer-text-lines))
+              (cl-loop for txt in buffer-contents
+                       for num from 1 to (1- (length buffer-contents))
                        ;; Only get the heading lines.
                        when (string-match heading-regexp txt)
                        ;; Heading text, Outline level, Line number
@@ -206,6 +203,8 @@ Except for formatting the headings, this is basically the same as the above exam
                with prefix-list = '()   ; List of parent headings.
                with prev-heading-level = 0
                with prev-heading-text = nil
+               ;; Techinically, heading titles can be repeated, so we include line numbers for context.
+               with number-format = (format "L%%0%dd: " (length (number-to-string (length buffer-contents))))
                for (heading-text heading-level line-num) in headings
                collect (progn
                          ;; Check if we've moved to a different level.
@@ -230,11 +229,13 @@ Except for formatting the headings, this is basically the same as the above exam
                              (propertize (concat (string-join prefix-list "/")
                                                  (and prefix-list "/")
                                                  heading-text)
+                                         'selectrum-candidate-display-prefix
+                                         (format number-format line-num)
                                          'line-num line-num)
-                             (format "L%d: %s"
-                                     line-num
-                                     (concat (string-join prefix-list "/")
-                                             (and prefix-list "/") heading-text))))))
+                           (concat (format number-format line-num)
+                                   (concat (string-join prefix-list "/")
+                                           (and prefix-list "/") heading-text))))))
+
              ;; Get the desired heading.
              (chosen-heading (completing-read "Jump to heading: " formatted-headings
                                               nil t nil
@@ -255,8 +256,8 @@ Except for formatting the headings, this is basically the same as the above exam
         ;; Using `goto-line' isn't recommended for non-interactive use.
         (forward-line (- chosen-line-number current-line-number))
         (beginning-of-line-text 1)))))
-
 ```
+
 
 # Switching buffers / files
 
