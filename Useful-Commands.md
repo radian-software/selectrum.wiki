@@ -114,9 +114,8 @@ into search:
 For those who want it, here is a command to jump to the beginning of a matching line.
 
 ```elisp
-(defvar jump-to-matching-line-history nil
-  "Submission history for `jump-to-matching-line'.")
-(defun jump-to-matching-line ()
+(defvar selectrum-swiper-history nil "Submission history for `selectrum-swiper'.")
+(defun selectrum-swiper ()
   "Search for a matching line and jump to the beginning of its text.  Obeys narrowing."
   (interactive)
   (let* ((selectrum-should-sort-p nil)
@@ -124,12 +123,12 @@ For those who want it, here is a command to jump to the beginning of a matching 
          ;; It's slightly more convenient when going back through history.
          ;; Otherwise, target line number is just included in front of the line text,
          ;; but gets included in submission history.
-         ;; Please update if there's a better way.
          (using-selectrum (bound-and-true-p selectrum-mode))
          ;; Get accessible buffer content.
          (line-choices (cl-loop
                         with minimum-line-number = (line-number-at-pos (point-min) t)
                         with buffer-text-lines = (split-string (buffer-string) "\n")
+                        with number-format = (format "L%%0%dd: " (length (number-to-string (length buffer-text-lines))))
                         for txt in buffer-text-lines
                         for num from minimum-line-number to (+ minimum-line-number
                                                                (1- (length buffer-text-lines)))
@@ -137,12 +136,12 @@ For those who want it, here is a command to jump to the beginning of a matching 
                         collect (if using-selectrum
                                     (propertize  txt
                                                  'selectrum-candidate-display-prefix
-                                                 (concat "L" (number-to-string num) ": ")
+                                                 (format number-format num)
                                                  'line-num num)
-                                  (format "L%d:%s" num txt))))
+                                  (concat (format number-format num) txt))))
         ;; Get the matching line.
         (chosen-line (completing-read "Jump to matching line: " line-choices
-                                      nil t nil 'jump-to-matching-line-history))
+                                      nil t nil 'selectrum-swiper-history))
         ;; Get the corresponding line number.
         (chosen-line-number (if using-selectrum
                                 (get-text-property 0 'line-num chosen-line)
@@ -163,14 +162,15 @@ For those who want it, here is a command to jump to the beginning of a matching 
 
 Except for formatting the headings, this is basically the same as the above example.
 
-```elisp
-(defvar jump-to-heading-history nil
-  "History of chosen headings for `jump-to-heading'.")
-(defun jump-to-heading ()
+```el
+(defvar selectrum-outline-history nil
+  "History of chosen headings for `selectrum-outline'.")
+
+;;;###autoload
+(defun selectrum-outline ()
   "Jump to a heading.  Regexps are pre-defined.  Obeys narrowing."
   (interactive)
   (let ((selectrum-should-sort-p) ; Headings should stay in order of appearance.
-        ;; Can't seem to get text properties working everywhere.
         (using-selectrum (bound-and-true-p selectrum-mode)))
     ;; Just use Org's built-in features when applicable.
     (if (eq major-mode 'org-mode)
@@ -231,14 +231,14 @@ Except for formatting the headings, this is basically the same as the above exam
                                                  (and prefix-list "/")
                                                  heading-text)
                                          'line-num line-num)
-                             (format "L%d:%s"
+                             (format "L%d: %s"
                                      line-num
                                      (concat (string-join prefix-list "/")
                                              (and prefix-list "/") heading-text))))))
              ;; Get the desired heading.
              (chosen-heading (completing-read "Jump to heading: " formatted-headings
                                               nil t nil
-                                              'jump-to-heading-history))
+                                              'selectrum-outline-history))
              ;; Get the line number for that heading.
              (chosen-line-number (if using-selectrum
                                      (get-text-property 0 'line-num chosen-heading)
@@ -255,9 +255,8 @@ Except for formatting the headings, this is basically the same as the above exam
         ;; Using `goto-line' isn't recommended for non-interactive use.
         (forward-line (- chosen-line-number current-line-number))
         (beginning-of-line-text 1)))))
+
 ```
-
-
 
 # Switching buffers / files
 
