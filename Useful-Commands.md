@@ -273,7 +273,7 @@ Simple function to list recent files using Selectrum. I bind to `C-x C-r`.
 ```
 
 ## Switch to buffer or recent file
-Switch to open buffer or recent file. Narrow to hidden buffer with `" "` prefix, to files with `"f "` prefix and to buffers with `"b "` prefix.
+Switch to open buffer or recent file. Narrow to hidden buffer with `" "` prefix, to files with `"f "` prefix and to buffers with `"b "` prefix. (See https://github.com/raxod502/selectrum/issues/9#issuecomment-631325725)
 
 ```elisp
 (defun selectrum-switch-buffer+ ()
