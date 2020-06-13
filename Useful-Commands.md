@@ -118,14 +118,7 @@ For those who want it, here is a command to jump to the beginning of a matching 
 (defun selectrum-swiper ()
   "Search for a matching line and jump to the beginning of its text.  Obeys narrowing."
   (interactive)
-  (let* ((selectrum-should-sort-p nil)
-         ;; Check if can use the prefixing text property for better formatting.
-         ;; It's slightly more convenient when going back through history.
-         ;; Otherwise, target line number is just included in front of the line text,
-         ;; but gets included in submission history.
-         (using-selectrum (bound-and-true-p selectrum-mode))
-         ;; Get accessible buffer content.
-         (line-choices (cl-loop
+  (let* ((line-choices (cl-loop
                         with minimum-line-number = (line-number-at-pos (point-min) t)
                         with buffer-text-lines = (split-string (buffer-string) "\n")
                         with number-format = (format "L%%0%dd: " (length (number-to-string (length buffer-text-lines))))
@@ -133,42 +126,39 @@ For those who want it, here is a command to jump to the beginning of a matching 
                         for num from minimum-line-number to (+ minimum-line-number
                                                                (1- (length buffer-text-lines)))
                         unless (string-empty-p txt) ; Just skip empty lines.
-                        collect (if using-selectrum
-                                    (propertize  txt
-                                                 'selectrum-candidate-display-prefix
-                                                 (format number-format num)
-                                                 'line-num num)
-                                  (concat (format number-format num) txt))))
-        ;; Get the matching line.
-        (chosen-line (completing-read "Jump to matching line: " line-choices
-                                      nil t nil 'selectrum-swiper-history))
-        ;; Get the corresponding line number.
-        (chosen-line-number (if using-selectrum
-                                (get-text-property 0 'line-num chosen-line)
-                              (string-to-number
-                               (substring (seq-take-while (lambda (char)
-                                                            (not (char-equal ?: char)))
-                                                          chosen-line)
-                                          1))))
-        ;; Get the current line number for determining the travel distance.
-        (current-line-number (line-number-at-pos (point) t)))
+                        collect (concat (format number-format num) txt)))
+         ;; Get the matching line.
+         (chosen-line (completing-read "Jump to matching line: " line-choices
+                                       nil t nil 'selectrum-swiper-history))
+         ;; Stop at the ":". It is followed by one " ".
+         (line-number-prefix (seq-take-while (lambda (char)
+                                               (not (char-equal ?: char)))
+                                             chosen-line))
+         ;; Get the corresponding line number, skipping the "L" in line-number-prefix.
+         (chosen-line-number (string-to-number (substring line-number-prefix 1)))
+         ;; Get the current line number for determining the travel distance.
+         (current-line-number (line-number-at-pos (point) t)))
 
     (push-mark (point) t)
+    ;; Manually edit history to remove line numbers.
+    (setcar selectrum-swiper-history (substring chosen-line
+                                                ;; Want after line-prefix followed by ": ".
+                                                (+ (length line-number-prefix) 2)))
     (forward-line (- chosen-line-number current-line-number))
     (beginning-of-line-text 1)))
 ```
+
 
 ## Jumping to Outline Headings
 
 Except for formatting the headings, this command is very similar to the above `selectrum-swiper`. It is functionally similar to `counsel-outline`.
 
-```elisp
+```el
 (defvar selectrum-outline-history nil "History of chosen headings for `selectrum-outline'.")
 (defun selectrum-outline ()
   "Jump to a heading.  Regexps are pre-defined.  Obeys narrowing."
   (interactive)
-  (let ((selectrum-should-sort-p) ; Headings should stay in order of appearance.
-        (using-selectrum (bound-and-true-p selectrum-mode)))
+  (let ((selectrum-should-sort-p nil)) ; Headings should stay in order of appearance.
     ;; Just use Org's built-in features when applicable.
     (if (eq major-mode 'org-mode)
         (let ((org-outline-path-complete-in-steps)
@@ -203,7 +193,7 @@ Except for formatting the headings, this command is very similar to the above `s
                with prefix-list = '()   ; List of parent headings.
                with prev-heading-level = 0
                with prev-heading-text = nil
-               ;; Techinically, heading titles can be repeated, so we include line numbers for context.
+               ;; Heading titles can be repeated, so we include line numbers for context.
                with number-format = (format "L%%0%dd: " (length (number-to-string (length buffer-contents))))
                for (heading-text heading-level line-num) in headings
                collect (progn
@@ -219,44 +209,35 @@ Except for formatting the headings, this command is very similar to the above `s
                          ;; Always update the previous heading.
                          (setq prev-heading-text heading-text)
 
-                         ;; While Selectrum doesn't do it, it seems properties are stripped away
-                         ;; by default with `completing-read', so the most compatible method might
-                         ;; be to just include the line number at the front of the string and then
-                         ;; extract it as a target.  This should work with Icomplete.
-                         ;;
-                         ;; Please update if there's a better way.
-                         (if using-selectrum
-                             (propertize (concat (string-join prefix-list "/")
-                                                 (and prefix-list "/")
-                                                 heading-text)
-                                         'selectrum-candidate-display-prefix
-                                         (format number-format line-num)
-                                         'line-num line-num)
-                           (concat (format number-format line-num)
-                                   (concat (string-join prefix-list "/")
-                                           (and prefix-list "/") heading-text))))))
+                         (concat (format number-format line-num)
+                                 (concat (string-join prefix-list "/")
+                                         (and prefix-list "/") heading-text)))))
 
              ;; Get the desired heading.
              (chosen-heading (completing-read "Jump to heading: " formatted-headings
                                               nil t nil
                                               'selectrum-outline-history))
-             ;; Get the line number for that heading.
-             (chosen-line-number (if using-selectrum
-                                     (get-text-property 0 'line-num chosen-heading)
-                                   (string-to-number
-                                    (substring (seq-take-while (lambda (char)
-                                                                 (not (char-equal ?: char)))
-                                                               chosen-heading)
-                                               1))))
+             ;; Stop at the ":". It is followed by one " ".
+             (line-number-prefix (seq-take-while (lambda (char)
+                                                   (not (char-equal ?: char)))
+                                                 chosen-heading))
+             ;; Get the line number for that heading, skipping the "L" in
+             ;; line-number-prefix.
+             (chosen-line-number (string-to-number (substring line-number-prefix 1)))
              ;; Get the current line number to determine the travel distance.
              (current-line-number (line-number-at-pos (point))))
 
         ;; Now do the actual movement, but first push mark.
         (push-mark (point) t)
+        ;; Manually edit history to remove line numbers.
+        (setcar selectrum-outline-history (substring chosen-heading
+                                                    ;; Want after line-prefix followed by ": ".
+                                                    (+ (length line-number-prefix) 2)))
         ;; Using `goto-line' isn't recommended for non-interactive use.
         (forward-line (- chosen-line-number current-line-number))
         (beginning-of-line-text 1)))))
 ```
+
 
 
 # Switching buffers / files
