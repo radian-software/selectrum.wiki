@@ -65,3 +65,10 @@ When `flyspell-correct` provides a list of candidates to `completing-read`, it a
                 (let ((selectrum-should-sort-p nil))
                   (apply func args))))
 ```
+
+## Working with projects in [projectile](https://github.com/bbatsov/projectile)
+
+By default, Projectile uses Ido. To use `completing-read` instead, do
+```elisp
+(setq projectile-completion-system 'default)
+``` 
