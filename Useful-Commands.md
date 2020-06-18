@@ -118,7 +118,8 @@ For those who want it, here is a command to jump to the beginning of a matching 
 (defun selectrum-swiper ()
   "Search for a matching line and jump to the beginning of its text.  Obeys narrowing."
   (interactive)
-  (let* ((line-choices (cl-loop
+  (let* ((selectrum-should-sort-p nil)
+         (line-choices (cl-loop
                         with minimum-line-number = (line-number-at-pos (point-min) t)
                         with buffer-text-lines = (split-string (buffer-string) "\n")
                         with number-format = (format "L%%0%dd: " (length (number-to-string (length buffer-text-lines))))
