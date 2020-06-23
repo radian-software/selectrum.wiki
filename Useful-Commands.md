@@ -268,11 +268,12 @@ are not shown."
                         (format-kbd-macro (if (listp kmacro) (car kmacro) kmacro) 1))
                       all-kmacros))
              (numbered-kmacros
-              (seq-remove (lambda (pair) (string-empty-p (car pair)))
-                          (seq-map-indexed (lambda (kmacro index)
-                                             (cons kmacro index))
-                                            formatted-kmacros)))
-             ;; The the index corresponding to the chosen kmacro.
+              (seq-remove #'null (seq-map-indexed (lambda (kmacro index)
+                                                    (unless (string-empty-p kmacro)
+                                                      (cons kmacro index)))
+                                                  formatted-kmacros)))
+
+             ;; The index corresponding to the chosen kmacro.
              (chosen-kmacro-number (alist-get
                                     (completing-read "Select kmacro: " numbered-kmacros)
                                     numbered-kmacros)))
