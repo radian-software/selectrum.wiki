@@ -313,6 +313,16 @@ Switch to open buffer or recent file. Narrow to hidden buffer with `" "` prefix,
 The command `selectrum-info` has you select a top-level node, like `"emacs"` or `"elisp"`, and then select a sub-level node. You can also just pass in a top-level node as an argument, like in the example commands `selectrum-info-emacs-manual` or `selectrum-info-elisp-manual`. This is based on the work of the user `Luis-Henriquez-Perez`, [who wrote a similar feature for Counsel](https://github.com/abo-abo/swiper/pull/2310).
 
 ```elisp
+(defvar Info-directory-list)
+(defvar Info-default-directory-list)
+
+(defcustom selectrum-info-default-other-window t
+  "Whether `selectrum-info' (and derived commands) should display
+the Info buffer in the other window by default. Use a prefix argument to
+do the opposite."
+  :type 'boolean
+  :group 'selectrum)
+
 (defun selectrum--info-get-child-node (top-node)
   "Create and select from a list of Info nodes found in the parent node."
   (save-selected-window
@@ -341,17 +351,22 @@ The command `selectrum-info` has you select a top-level node, like `"emacs"` or 
                               (propertize (concat " - " desc " ...")
                                           'face 'completions-annotations))))))))
 
-(defun selectrum-info (&optional top-node)
-    "Go to a node of an Info topic.  For example, you can go to \"(magit)Notes\"
-by selecting \"magit\", then \"Notes\"."
-  (interactive)
+;;;###autoload
+(defun selectrum-info (other-window-opposite-p &optional top-node)
+    "Go to a node of an Info topic.  With a prefix argument, do the opposite
+of `selectrum-info-default-other-window'.
+For example, you can go to \"(magit)Notes\" by selecting \"magit\", then \"Notes\" ."
+  (interactive "P")
 
   ;; Initialize Info information so that the proper directories
   ;; can be found.
   (info-initialize)
 
   (save-match-data
-    (let* (;; Get all Info files.
+    (let* ((use-other-window (if other-window-opposite-p
+                                 (not selectrum-info-default-other-window)
+                               selectrum-info-default-other-window))
+           ;; Get all Info files.
            (node-files
             (cl-loop for directory in (or Info-directory-list
                                           Info-default-directory-list)
@@ -380,17 +395,23 @@ by selecting \"magit\", then \"Notes\"."
            (chosen-child-node (selectrum--info-get-child-node chosen-top-node)))
 
       ;; Go to the chosen child node.
-      (Info-goto-node (format "(%s)%s" chosen-top-node chosen-child-node)))))
+      (funcall (if use-other-window
+                   #'info-other-window
+                 #'info)
+               (format "(%s)%s" chosen-top-node chosen-child-node)))))
 
-(defun selectrum-info-emacs-manual ()
+;;;###autoload
+(defun selectrum-info-emacs-manual (other-window-opposite-p)
   "Like `selectrum-info', but directly choose nodes from the Emacs manual."
-  (interactive)
-  (selectrum-info "emacs"))
+  (interactive "P")
+  (selectrum-info other-window-opposite-p "emacs"))
 
-(defun selectrum-info-elisp-manual ()
+;;;###autoload
+(defun selectrum-info-elisp-manual (other-window-opposite-p)
   "Like `selectrum-info', but directly choose nodes from the Emacs Lisp (Elisp) manual."
-  (interactive)
-  (selectrum-info "elisp"))
+  (interactive "P")
+  (selectrum-info other-window-opposite-p "elisp"))
 ```
+
 
 
