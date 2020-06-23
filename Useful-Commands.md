@@ -239,6 +239,64 @@ Except for formatting the headings, this command is very similar to the above `s
         (beginning-of-line-text 1)))))
 ```
 
+# Keyboard Macros
+
+The formatting of macros is a bit different in different Emacs versions. Some versions might give an error when formatting mouse clicks, instead of just ignoring them. This command currently assumes that mouse clicks are ignored.
+
+```elisp
+(defun selectrum-kmacro (arg)
+  "Run a chosen keyboard macro.  With a prefix argument, run the macro that many times.
+
+Macros containing mouse clicks can't be displayed properly. To keep things simple,
+macros with an empty display string (e.g., ones made entirely of mouse clicks)
+are not shown."
+  (interactive "p")
+  (if (or last-kbd-macro kmacro-ring)
+      (let* ((selectrum-should-sort-p nil)
+             ;; The most recent macro is not on the ring,so must include it explicitly.
+             (all-kmacros (cons (if (listp last-kbd-macro)
+                                    last-kbd-macro
+                                  (list last-kbd-macro
+                                        kmacro-counter
+                                        kmacro-counter-format))
+                                kmacro-ring))
+             ;; Give the actual kmacro a number, which we use for rotating/cycling the ring.
+             ;; Mouse clicks are removed by the format function. Decided to remove resulting
+             ;; empty strings, since their meaning would be confusing.
+             (formatted-kmacros
+              (mapcar (lambda (kmacro)
+                        (format-kbd-macro (if (listp kmacro) (car kmacro) kmacro) 1))
+                      all-kmacros))
+             (numbered-kmacros
+              (seq-remove (lambda (pair) (string-empty-p (car pair)))
+                          (seq-map-indexed (lambda (kmacro index)
+                                             (cons kmacro index))
+                                            formatted-kmacros)))
+             ;; The the index corresponding to the chosen kmacro.
+             (chosen-kmacro-number (alist-get
+                                    (completing-read "Select kmacro: " numbered-kmacros)
+                                    numbered-kmacros)))
+        (if (= chosen-kmacro-number 0)
+            ;; If 0, just run the current (last) macro.
+            (kmacro-call-macro (or arg 1) t nil)
+          ;; Otherwise, run a kmacro from the ring.
+          ;; Get actual index, since we prepended `kmacro-ring'
+          ;; with `last-kbd-macro' in selection.
+          (let ((actual-index (1- chosen-kmacro-number)))
+            ;; Temporarily change the variables to retrieve the correct
+            ;; settings.  Mainly, want the macro counter to persist, which
+            ;; automatically happens when cycling the ring.
+            (seq-let (last-kbd-macro kmacro-counter kmacro-counter-format-start)
+                (nth actual-index kmacro-ring)
+              (kmacro-call-macro (or arg 1) t)
+              ;; Once done, put updated variables back into the ring.
+              (setf (seq-elt kmacro-ring actual-index)
+                    (list last-kbd-macro
+                          kmacro-counter
+                          kmacro-counter-format))))))
+    (user-error "selectrum-kmacro: No keyboard macros defined.")))
+```
+
 
 
 # Switching buffers / files
