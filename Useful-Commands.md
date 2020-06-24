@@ -307,6 +307,115 @@ are not shown."
     (user-error "selectrum-kmacro: No keyboard macros defined.")))
 ```
 
+# Registers
+
+This command displays register contents, similar to the verbose description. Selecting a register does the appropriate action, i.e. inserting strings or number into the current buffer, jumping to a buffer location, or restoring a frame/window configuration.
+
+Register keys are displayed in the prefix. Register contents and types (text, marker, window configuration, frame configuration, file name, and file query) are searchable. Therefore, to only browse registers containing text, search for registers matching "Text: ". For numbers, search "Number: ".
+
+```elisp
+(defun selectrum-registers ()
+  "Use a register, such as jumping to a buffer location or inserting text."
+  (interactive)
+  (let* ((selectrum-should-sort-p nil)
+         (formatted-registers
+          ;; Want to combine formatting and action function, so that we only have to check
+          ;; the type of the register contents once.
+          (mapcar (lambda (reg)
+                    (append (let ((val (cdr reg)))
+                              (pcase val
+                                ;; Numbers
+                                ((pred numberp)
+                                 (list (concat "Number: " (number-to-string val))
+                                       #'insert-register))
+
+                                ;; Strings
+                                ((pred stringp)
+                                 (list (concat "Text: " val)
+                                       ;; Could also do the following to flatten text.
+                                       ;; (concat "Text: "
+                                       ;;   (replace-regexp-in-string
+                                       ;;    "\n"
+                                       ;;    (propertize "^J" 'face 'escape-glyph)
+                                       ;;    ;; (substring-no-properties val)
+                                       ;;    val))
+                                       #'insert-register))
+
+                                ;; Markers
+                                ((pred markerp)
+                                 (list (concat "Marker: "
+                                               (if-let ((buf (marker-buffer val)))
+                                                   (buffer-name buf)
+                                                 "<NONE>")
+                                               " at " (number-to-string (marker-position val)))
+                                       #'jump-to-register))
+
+                                ;; File Names
+                                (`(file . ,file-name)
+                                 (list (concat "File: " file-name)
+                                       #'jump-to-register))
+
+                                ;; File Queries
+                                ;; This one isn't in the manual?
+                                (`(file-query ,file-name ,position)
+                                 (concat "File query: " file-name
+                                         " at " position))
+
+                                ;; Window Configurations
+                                ((and `(,window-config ,_)
+                                      (guard (window-configuration-p window-config)))
+                                 (list
+                                  (let* ((stored-window-config window-config)
+                                         (window-config-frame (window-configuration-frame stored-window-config))
+                                         (current-frame (selected-frame)))
+                                    ;; These mostly copied from register.el.
+                                    (format "Window configuration: %s."
+                                            (if (frame-live-p window-config-frame)
+                                                (with-selected-frame window-config-frame
+                                                  (save-window-excursion
+                                                    (set-window-configuration stored-window-config)
+                                                    (concat
+                                                     (mapconcat (lambda (w) (buffer-name (window-buffer w)))
+                                                                (window-list (selected-frame)) ", ")
+                                                     (unless (eq current-frame window-config-frame)
+                                                       " in another frame"))))
+                                              "dead frame")))
+                                  #'jump-to-register))
+
+                                ;; Frame Configurations
+                                ((and `(,frame-config ,_)
+                                      (guard (frame-configuration-p frame-config)))
+                                 "A frame configuration")
+
+                                ;; For anything else, just mark it as garbage.
+                                (_ '(garbage))))
+                            ;; The register key.
+                            (list (car reg))))
+                  ;; Destructively sort a copy of the alist by ordering the keys.
+                  (sort (copy-sequence register-alist)
+                        (lambda (r1 r2) (< (car r1) (car r2))))))
+         ;; Remove anything marked as garbage.
+         (filtered-choices (seq-remove (lambda (choice) (eq (car choice) 'garbage))
+                                       formatted-registers))
+
+         ;; Create candidates as a list of strings.
+         (actual-candidates (mapcar (lambda (choice)
+                                      (propertize (car choice)
+                                                  'selectrum-candidate-display-prefix
+                                                  (concat (single-key-description (caddr choice))
+                                                          ": ")))
+                                    filtered-choices))
+
+         ;; Use the selected string to match the desired register.
+         (chosen-register (assoc (completing-read "Select register: " actual-candidates)
+                                 filtered-choices)))
+
+    ;; Apply the correct action function to the register key.
+    (funcall (cadr chosen-register)
+             (caddr chosen-register))))
+```
+
+
 
 # Switching buffers / files
 
