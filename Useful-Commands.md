@@ -430,6 +430,73 @@ Simple function to list recent files using Selectrum. I bind to `C-x C-r`.
     (find-file (completing-read "Find recent file: " files nil t))))
 ```
 
+### Including files listed in the XDG specification (used on Linux).
+
+Below is an example of including files recently used by Linux desktop environments, such as GNOME, KDE, MATE, Xfce, etc. This command uses  functions introduced in Emacs 26. It can be finicky to evaluate and compile.
+
+This is based on the same feature found in Counsel.
+
+```elisp
+(eval-and-compile
+  (require 'dom)
+  (require 'xdg))
+
+(declare-function dom-attr "dom")
+(declare-function dom-by-tag "dom")
+(defvar recentf-list)
+
+(defun selectrum--recentf-get-xdg ()
+  (let ((file-of-recent-files
+         (expand-file-name "recently-used.xbel" (xdg-data-home))))
+    (if (not (file-readable-p file-of-recent-files))
+        (user-error "List of XDG recent files not found.")
+      (delq
+       nil
+       (mapcar
+        (lambda (bookmark-node)
+          (let ((local-path
+                 (string-remove-prefix "file://"
+                                       (dom-attr bookmark-node
+                                                 'href))))
+            (when local-path
+              (let ((full-file-name
+                     (decode-coding-string
+                      (url-unhex-string local-path)
+                      'utf-8)))
+                (when (file-exists-p full-file-name)
+                  full-file-name)))))
+        (nreverse (dom-by-tag (with-temp-buffer
+                                (insert-file-contents file-of-recent-files)
+                                (libxml-parse-xml-region (point-min)
+                                                         (point-max)))
+                              'bookmark)))))))
+
+(defun selectrum-recentf ()
+  "Open a recently used file (including XDG)."
+  (interactive)
+  (let* ((selectrum-should-sort-p nil)
+         (all-recent-files (append (mapcar #'substring-no-properties recentf-list)
+                                   (seq-filter #'recentf-include-p (selectrum--recentf-get-xdg))))
+         (files-with-times (mapcar (lambda (file)
+                                     (cons file (file-attribute-access-time (file-attributes file))))
+                                   all-recent-files))
+         (sorted-files (delete-dups (sort files-with-times
+                                          (lambda (file1 file2)
+                                            (cond ((file-remote-p (car file1)) nil)
+                                                  ((file-remote-p (car file2)) t)
+                                                  (t (> (float-time (cdr file1))
+                                                        (float-time (cdr file2)))))))))
+         (propertized-files (mapcar (lambda (f)
+                                      (propertize (car f)
+                                                  'selectrum-candidate-display-right-margin
+                                                  (propertize (current-time-string (cdr f))
+                                                              'face 'completions-annotations)))
+                                    sorted-files)))
+
+    (find-file (completing-read "Select recent file: " propertized-files nil t))))
+```
+
+
 ## Switch to buffer or recent file
 Switch to open buffer or recent file. Narrow to hidden buffer with `" "` prefix, to files with `"f "` prefix and to buffers with `"b "` prefix. (See https://github.com/raxod502/selectrum/issues/9#issuecomment-631325725)
 
