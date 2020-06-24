@@ -274,8 +274,6 @@ are not shown."
                                       (error "Warning: Cannot display macros containing mouse clicks"))
                                     'selectrum-candidate-display-prefix
                                     (when (consp kmacro)
-                                      (print kmacro)
-                                      (print (cadr kmacro))
                                       (concat (number-to-string (cadr kmacro))
                                               "," (caddr kmacro) ": "))))
                       all-kmacros))
