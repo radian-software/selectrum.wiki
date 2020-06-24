@@ -241,9 +241,11 @@ Except for formatting the headings, this command is very similar to the above `s
 
 # Keyboard Macros
 
-The formatting of macros is a bit different in different Emacs versions. Some versions might give an error when formatting mouse clicks, instead of just ignoring them. This command currently assumes that mouse clicks are ignored.
+The formatting of macros is a bit different in different Emacs versions. In Emacs 26, the function 
+`edmacro-fix-menu-commands` throws an error when it tries to handle a mouse click. In Emacs 27.0.91, 
+it looks like mouse clicks are silently removed from the formatting.
 
-```elisp
+```el
 (defun selectrum-kmacro (arg)
   "Run a chosen keyboard macro.  With a prefix argument, run the macro that many times.
 
@@ -265,14 +267,16 @@ are not shown."
              ;; empty strings, since their meaning would be confusing.
              (formatted-kmacros
               (mapcar (lambda (kmacro)
-                        (format-kbd-macro (if (listp kmacro) (car kmacro) kmacro) 1))
+                        (condition-case nil
+                            (format-kbd-macro (if (listp kmacro) (car kmacro) kmacro) 1)
+                          ;; Recover from error from `edmacro-fix-menu-commands'.
+                          (error "Warning: Cannot display macros containing mouse clicks")))
                       all-kmacros))
              (numbered-kmacros
               (seq-remove #'null (seq-map-indexed (lambda (kmacro index)
                                                     (unless (string-empty-p kmacro)
                                                       (cons kmacro index)))
                                                   formatted-kmacros)))
-
              ;; The index corresponding to the chosen kmacro.
              (chosen-kmacro-number (alist-get
                                     (completing-read "Select kmacro: " numbered-kmacros)
@@ -297,7 +301,6 @@ are not shown."
                           kmacro-counter-format))))))
     (user-error "selectrum-kmacro: No keyboard macros defined.")))
 ```
-
 
 
 # Switching buffers / files
