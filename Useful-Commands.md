@@ -324,9 +324,51 @@ Register keys are displayed in the prefix. Register contents and types (text, ma
           (mapcar (lambda (reg)
                     (append (let ((val (cdr reg)))
                               (pcase val
+                                ;; File Names
+                                (`(file . ,file-name)
+                                 (list (concat "File: " file-name)
+                                       #'jump-to-register))
+
+                                ;; File Queries
+                                ;; This one isn't in the manual?
+                                (`(file-query ,file-name ,position)
+                                 (list (concat "File query: " file-name
+                                               " at " position)
+                                       (error "selectrum-register: No description of file queries in manual?")))
+
+                                ;; Keyboard Macros
+                                ((pred kmacro-register-p)
+                                 (list (concat "Keyboard macro: "
+                                               (condition-case nil
+                                                   (format-kbd-macro (kmacro-register-macro val) 1)
+                                                 ;; Recover from error from `edmacro-fix-menu-commands'.
+                                                 ;; In Emacs 27, it looks like mouse events are silently skipped over.
+                                                 (error "Warning: Cannot display macros containing mouse clicks")))
+                                       #'jump-to-register))
+
+                                ;; Markers
+                                ((pred markerp)
+                                 (list (concat "Marker: "
+                                               (if-let ((buf (marker-buffer val)))
+                                                   (buffer-name buf)
+                                                 "<NONE>")
+                                               " at " (number-to-string (marker-position val)))
+                                       #'jump-to-register))
+
                                 ;; Numbers
                                 ((pred numberp)
                                  (list (concat "Number: " (number-to-string val))
+                                       #'insert-register))
+
+                                ;; Rectangles
+                                ((and `(,elem1 . ,_)
+                                      (guard (stringp elem1)))
+                                 ;; NOTE: You'll need to adjust the indentation given your
+                                 ;;       Selectrum settings.
+                                 (list (concat "Rectangle: "
+                                               (string-join
+                                                val
+                                                "\n                "))
                                        #'insert-register))
 
                                 ;; Strings
@@ -340,26 +382,6 @@ Register keys are displayed in the prefix. Register contents and types (text, ma
                                        ;;    ;; (substring-no-properties val)
                                        ;;    val))
                                        #'insert-register))
-
-                                ;; Markers
-                                ((pred markerp)
-                                 (list (concat "Marker: "
-                                               (if-let ((buf (marker-buffer val)))
-                                                   (buffer-name buf)
-                                                 "<NONE>")
-                                               " at " (number-to-string (marker-position val)))
-                                       #'jump-to-register))
-
-                                ;; File Names
-                                (`(file . ,file-name)
-                                 (list (concat "File: " file-name)
-                                       #'jump-to-register))
-
-                                ;; File Queries
-                                ;; This one isn't in the manual?
-                                (`(file-query ,file-name ,position)
-                                 (concat "File query: " file-name
-                                         " at " position))
 
                                 ;; Window Configurations
                                 ((and `(,window-config ,_)
@@ -382,18 +404,12 @@ Register keys are displayed in the prefix. Register contents and types (text, ma
                                               "dead frame")))
                                   #'jump-to-register))
 
-                                ;; Frame Configurations
-                                ((and `(,frame-config ,_)
-                                      (guard (frame-configuration-p frame-config)))
-                                 "A frame configuration")
-
                                 ;; For anything else, just mark it as garbage.
                                 (_ '(garbage))))
                             ;; The register key.
                             (list (car reg))))
                   ;; Destructively sort a copy of the alist by ordering the keys.
-                  (sort (copy-sequence register-alist)
-                        (lambda (r1 r2) (< (car r1) (car r2))))))
+                  (seq-sort-by #'car #'< (copy-sequence register-alist))))
          ;; Remove anything marked as garbage.
          (filtered-choices (seq-remove (lambda (choice) (eq (car choice) 'garbage))
                                        formatted-registers))
@@ -407,7 +423,7 @@ Register keys are displayed in the prefix. Register contents and types (text, ma
                                     filtered-choices))
 
          ;; Use the selected string to match the desired register.
-         (chosen-register (assoc (completing-read "Select register: " actual-candidates)
+         (chosen-register (assoc (completing-read "Select register: " actual-candidates nil t)
                                  filtered-choices)))
 
     ;; Apply the correct action function to the register key.
