@@ -245,7 +245,7 @@ The formatting of macros is a bit different in different Emacs versions. In Emac
 `edmacro-fix-menu-commands` throws an error when it tries to handle a mouse click. In Emacs 27.0.91, 
 it looks like mouse clicks are silently removed from the formatting.
 
-```el
+```elisp
 (defun selectrum-kmacro (arg)
   "Run a chosen keyboard macro.  With a prefix argument, run the macro that many times.
 
@@ -267,10 +267,17 @@ are not shown."
              ;; empty strings, since their meaning would be confusing.
              (formatted-kmacros
               (mapcar (lambda (kmacro)
-                        (condition-case nil
-                            (format-kbd-macro (if (listp kmacro) (car kmacro) kmacro) 1)
-                          ;; Recover from error from `edmacro-fix-menu-commands'.
-                          (error "Warning: Cannot display macros containing mouse clicks")))
+                        (propertize (condition-case nil
+                                        (format-kbd-macro (if (listp kmacro) (car kmacro) kmacro) 1)
+                                      ;; Recover from error from `edmacro-fix-menu-commands'.
+                                      ;; In Emacs 27, it looks like mouse events are silently skipped over.
+                                      (error "Warning: Cannot display macros containing mouse clicks"))
+                                    'selectrum-candidate-display-prefix
+                                    (when (consp kmacro)
+                                      (print kmacro)
+                                      (print (cadr kmacro))
+                                      (concat (number-to-string (cadr kmacro))
+                                              "," (caddr kmacro) ": "))))
                       all-kmacros))
              (numbered-kmacros
               (seq-remove #'null (seq-map-indexed (lambda (kmacro index)
