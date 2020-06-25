@@ -309,13 +309,28 @@ are not shown."
 
 # Registers
 
-This command displays register contents, similar to the verbose description. Selecting a register does the appropriate action, i.e. inserting strings or number into the current buffer, jumping to a buffer location, or restoring a frame/window configuration.
+Select a register, then perform the appropriate action (inserting text, jumping to a position, or activating a window or frame configuration).
 
-Register keys are displayed in the prefix. Register contents and types (text, marker, window configuration, frame configuration, file name, and file query) are searchable. Therefore, to only browse registers containing text, search for registers matching "Text: ". For numbers, search "Number: ".
+Register contents and types are searchable. Therefore, to only browse registers containing basic text, search for registers matching "Text: ". For numbers, search "Number: ".
 
 ```elisp
 (defun selectrum-registers ()
-  "Use a register, such as jumping to a buffer location or inserting text."
+  "Use a register, such as jumping to a buffer location or inserting text.
+
+Each kind of register is prefixed with it's type, so that types are also
+searchable.  Displayed type names are:
+
+- \"File\": file names
+- \"Frame configuration\": configurations of framesets
+- \"Keyboard macro\": keyboard macros
+- \"Position\": buffer makers and files queries (positions in closed files)
+- \"Number\": numbers
+- \"Rectangle\": rectangles of text
+
+Basic text, rectangle of text, and numbers are inserted into the
+current buffer at point.  Positions are moved to.  Frame and
+window configurations are applied."
+
   (interactive)
   (let* ((selectrum-should-sort-p nil)
          (formatted-registers
@@ -323,6 +338,8 @@ Register keys are displayed in the prefix. Register contents and types (text, ma
           ;; the type of the register contents once.
           (mapcar (lambda (reg)
                     (append (let ((val (cdr reg)))
+                              ;; Many of these description strings are copied from their
+                              ;; respective Emacs library.
                               (pcase val
                                 ;; File Names
                                 (`(file . ,file-name)
@@ -330,20 +347,21 @@ Register keys are displayed in the prefix. Register contents and types (text, ma
                                        #'jump-to-register))
 
                                 ;; File Queries
-                                ;; This one isn't in the manual?
+                                ;; Registered markers of file buffers are turned into
+                                ;; file queries after their respective buffer is closed.
                                 (`(file-query ,file-name ,position)
-                                 (list (concat "File query: " file-name
-                                               " at " position)
-                                       (error "selectrum-register: No description of file queries in manual?")))
+                                 (list (concat "Position: " file-name
+                                               " at " (number-to-string position))
+                                       #'jump-to-register))
 
                                 ;; Frame Configurations or Frame Set
                                 ((pred frameset-register-p)
                                  (list (let* ((fs (frameset-register-frameset val))
-	                                      (ns (length (frameset-states fs))))
-                                         (format "Frameset: %d frame%s, saved on %s."
-		                                 ns
-		                                 (if (= 1 ns) "" "s")
-		                                 (format-time-string "%c" (frameset-timestamp fs))))
+                                              (ns (length (frameset-states fs))))
+                                         (format "Frame configuration: %d frame%s, saved on %s."
+                                                 ns
+                                                 (if (= 1 ns) "" "s")
+                                                 (format-time-string "%c" (frameset-timestamp fs))))
                                   #'jump-to-register))
 
                                 ;; Keyboard Macros
@@ -358,11 +376,12 @@ Register keys are displayed in the prefix. Register contents and types (text, ma
 
                                 ;; Markers
                                 ((pred markerp)
-                                 (list (concat "Marker: "
+                                 (list (concat "Position: "
                                                (if-let ((buf (marker-buffer val)))
-                                                   (buffer-name buf)
-                                                 "<NONE>")
-                                               " at " (number-to-string (marker-position val)))
+                                                   (concat (buffer-name buf)
+                                                           " at "
+                                                           (number-to-string (marker-position val)))
+                                                 "Buffer no longer exists."))
                                        #'jump-to-register))
 
                                 ;; Numbers
@@ -437,8 +456,7 @@ Register keys are displayed in the prefix. Register contents and types (text, ma
                                  filtered-choices)))
 
     ;; Apply the correct action function to the register key.
-    (funcall (cadr chosen-register)
-             (caddr chosen-register))))
+    (funcall (cadr chosen-register) (caddr chosen-register))))
 ```
 
 
