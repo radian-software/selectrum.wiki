@@ -336,6 +336,16 @@ Register keys are displayed in the prefix. Register contents and types (text, ma
                                                " at " position)
                                        (error "selectrum-register: No description of file queries in manual?")))
 
+                                ;; Frame Configurations or Frame Set
+                                ((pred frameset-register-p)
+                                 (list (let* ((fs (frameset-register-frameset val))
+	                                      (ns (length (frameset-states fs))))
+                                         (format "Frameset: %d frame%s, saved on %s."
+		                                 ns
+		                                 (if (= 1 ns) "" "s")
+		                                 (format-time-string "%c" (frameset-timestamp fs))))
+                                  #'jump-to-register))
+
                                 ;; Keyboard Macros
                                 ((pred kmacro-register-p)
                                  (list (concat "Keyboard macro: "
