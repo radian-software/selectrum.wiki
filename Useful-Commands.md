@@ -314,6 +314,10 @@ Select a register, then perform the appropriate action (inserting text, jumping 
 Register contents and types are searchable. Therefore, to only browse registers containing basic text, search for registers matching "Text: ". For numbers, search "Number: ".
 
 ```elisp
+(require 'kmacro)
+(require 'frameset)
+(require 'register)
+
 (defun selectrum-registers ()
   "Use a register, such as jumping to a buffer location or inserting text.
 
