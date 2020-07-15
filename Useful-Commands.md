@@ -154,7 +154,7 @@ For those who want it, here is a command to jump to the beginning of a matching 
 
 Except for formatting the headings, this command is very similar to the above `selectrum-swiper`. It is functionally similar to `counsel-outline`.
 
-```el
+```elisp
 (defvar selectrum-outline-history nil "History of chosen headings for `selectrum-outline'.")
 (defun selectrum-outline ()
   "Jump to a heading.  Regexps are pre-defined.  Obeys narrowing."
@@ -172,7 +172,8 @@ Except for formatting the headings, this command is very similar to the above `s
                 ;; Groups: (1) level determinant, (2) heading text.
                 ;; The top level is 0, for a zero-length determinant.
                 (emacs-lisp-mode "^;;;\\(?1:;*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
-                (python-mode "^##\\(?1:\\**\\|#*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
+                (markdown-mode   "^#\\(?1:#*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
+                (python-mode     "^##\\(?1:\\**\\|#*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
                 (t (user-error "No headings defined for mode: %s" major-mode))))
 
              ;; Get the basic information of each heading in the accessible portion of the buffer.
