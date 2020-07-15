@@ -307,6 +307,83 @@ are not shown."
     (user-error "selectrum-kmacro: No keyboard macros defined.")))
 ```
 
+# Markers (The Mark Ring)
+
+While `pop-to-mark-command` is good for quickly returning to a previous location, it is nice to have more context when trying to go further back in the mark ring. The following command shows the line and position of each mark in `mark-ring`, representing the mark location as a highlighted `|`. The `|` is by default highlighted using the face `highlight`, but can be customized in `selectrum-marks-highlight-face`.
+
+```elisp
+(defcustom selectrum-marks-highlight-face 'highlight
+  "The face used to highlight the mark (shown as \"|\") in `selectrum-marks'."
+  :type 'face
+  :group 'selectrum)
+
+(defvar selectrum--marks-history ()
+  "History for the command `selectrum-marks'.
+This is probably not so useful, since marks can move with text.")
+
+;;;###autoload
+(defun selectrum-marks ()
+  "Jump to a marker in `mark-ring', signified by a highlighted \"|\" (the vertical bar character).
+Currently truncates line if longer than window body width."
+  (interactive)
+  (if (null (marker-position (mark-marker)))
+      ;; If the first marker is not placed (though it probably exists),
+      ;; assume that no valid marks exist.
+      (user-error "selectrum-marks: No marks currently exist.")
+    (let* ((selectrum-should-sort-p nil)
+           (formatted-candidates
+            (save-excursion
+              (cl-loop with window-width = (window-body-width (minibuffer-window))
+                       for marker in (cons (mark-marker)
+                                           ;; Some markers have the same position,
+                                           ;; so we skip them.
+                                           (cl-remove-duplicates
+                                            mark-ring
+                                            :test (lambda (m1 m2)
+                                                    (= (marker-position m1)
+                                                       (marker-position m2)))))
+                       ;; Since we need to go to the marker's position anyway,
+                       ;; we get and go to the position in one step.
+                       ;; Since `mark-ring' is buffer local, we assume that
+                       ;; all markers in it have a valid position.
+                       for pos          = (goto-char (marker-position marker))
+                       for line-beg-pos = (line-beginning-position)
+                       ;; Get where we'll show the marker in the candidate.
+                       ;; NOTE: At some point, we'll want to make sure this
+                       ;; is actually visible for long lines.
+                       for str-pos      = (- pos line-beg-pos)
+                       ;; Get the marker's context.
+                       for line-string  = (buffer-substring
+                                           line-beg-pos (line-end-position))
+                       ;; Display the marker in the candidate.
+                       for highlighted-candidate = (concat (substring line-string 0 str-pos)
+                                                           (propertize
+                                                            "|"
+                                                            'face selectrum-marks-highlight-face)
+                                                           (substring line-string str-pos))
+                       ;; Create the final formatting of each candidate.
+                       collect pos into marker-positions
+                       collect str-pos into column-numbers
+                       collect (line-number-at-pos pos t) into line-numbers
+                       collect highlighted-candidate into highlighted-candidates
+                       finally return (let* ((line-number-width   (length (number-to-string (apply #'max line-numbers))))
+                                             (column-number-width (length (number-to-string (apply #'max column-numbers))))
+                                             (form (concat "%0"   (number-to-string line-number-width)
+                                                           "d,%0" (number-to-string column-number-width)
+                                                           "d: %s")))
+                                        (seq-mapn (lambda (line-pos col-pos cand buf-pos)
+                                                    (let ((str (format form line-pos col-pos cand)))
+                                                      (cons (if (> (length str) window-width)
+                                                                (concat (substring str 0 (- window-width 10)) "...")
+                                                              str)
+                                                            buf-pos)))
+                                                  line-numbers column-numbers highlighted-candidates marker-positions)))))
+           (chosen-cand (completing-read "Go to position: " formatted-candidates nil
+                                         t nil selectrum--marks-history)))
+      (goto-char (cdr (assoc chosen-cand formatted-candidates))))))
+```
+
+
 # Registers
 
 Select a register, then perform the appropriate action (inserting text, jumping to a position, or activating a window or frame configuration).
