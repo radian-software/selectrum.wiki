@@ -1,5 +1,30 @@
 **When creating commands based on Selectrum, try to think about whether they actually need to use `selectrum-read` specifically. Can you make them work using just `completing-read`? If so, your commands will be useful to everybody, not just Selectrum users!**
 
+---
+
+<!-- markdown-toc start - Don't edit this section. Run M-x markdown-toc-refresh-toc -->
+**Table of Contents**
+
+- [Kill Ring](#kill-ring)
+    - [my-yank-pop](#my-yank-pop)
+    - [yank-pop+](#yank-pop)
+- [Isearch](#isearch)
+- [Jumping to Lines](#jumping-to-lines)
+    - [Swiper-like Jumping to Matching Lines](#swiper-like-jumping-to-matching-lines)
+    - [Jumping to Outline Headings](#jumping-to-outline-headings)
+- [Keyboard Macros](#keyboard-macros)
+- [Markers (The Mark Ring)](#markers-the-mark-ring)
+    - [Evil Marks](#evil-marks)
+- [Registers](#registers)
+- [Switching buffers / files](#switching-buffers--files)
+    - [Switch to recent file](#switch-to-recent-file)
+        - [Including files listed in the XDG specification (used on Linux).](#including-files-listed-in-the-xdg-specification-used-on-linux)
+    - [Switch to buffer or recent file](#switch-to-buffer-or-recent-file)
+- [Info](#info)
+    - [Jumping to an Info Node](#jumping-to-an-info-node)
+
+<!-- markdown-toc end -->
+
 # Kill Ring
 
 ## my-yank-pop
