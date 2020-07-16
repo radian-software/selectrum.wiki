@@ -362,25 +362,36 @@ Currently truncates line if longer than window body width."
                                                             "|"
                                                             'face selectrum-marks-highlight-face)
                                                            (substring line-string str-pos))
+
                        ;; Create the final formatting of each candidate.
-                       collect pos into marker-positions
-                       collect str-pos into column-numbers
-                       collect (line-number-at-pos pos t) into line-numbers
+                       ;; Need to do formatting at end to make sure things are properly aligned.
+                       collect pos                   into marker-positions
                        collect highlighted-candidate into highlighted-candidates
-                       finally return (let* ((line-number-width   (length (number-to-string (apply #'max line-numbers))))
-                                             (column-number-width (length (number-to-string (apply #'max column-numbers))))
-                                             (form (concat "%0"   (number-to-string line-number-width)
-                                                           "d,%0" (number-to-string column-number-width)
-                                                           "d: %s")))
-                                        (seq-mapn (lambda (line-pos col-pos cand buf-pos)
-                                                    (let ((str (format form line-pos col-pos cand)))
-                                                      (cons (if (> (length str) window-width)
-                                                                (concat (substring str 0 (- window-width 10)) "...")
-                                                              str)
-                                                            buf-pos)))
-                                                  line-numbers column-numbers highlighted-candidates marker-positions)))))
-           (chosen-cand (completing-read "Go to position: " formatted-candidates nil
+
+                       for      line-number =    (line-number-at-pos pos t)
+                       collect  line-number into line-numbers
+                       maximize line-number into max-line-number
+
+                       collect  str-pos into column-numbers
+                       maximize str-pos into max-col-number
+
+                       finally return
+                       (cl-loop with form = (concat "%0"   (number-to-string (length (number-to-string max-line-number)))
+                                                    "d,%0" (number-to-string (length (number-to-string max-col-number)))
+                                                    "d: %s")
+                                for marker-pos in marker-positions
+                                for line-num   in line-numbers
+                                for col-num    in column-numbers
+                                for cand       in highlighted-candidates
+                                for str        =  (format form line-num col-num cand)
+                                collect (cons (if (> (length str) window-width)
+                                                  (concat (substring str 0 (- window-width 10)) "...")
+                                                str)
+                                              marker-pos)))))
+           ;; Get the desired marker from the user.
+           (chosen-cand (completing-read "Go to marker: " formatted-candidates nil
                                          t nil selectrum--marks-history)))
+      ;; Go to the chosen marker.
       (goto-char (cdr (assoc chosen-cand formatted-candidates))))))
 ```
 
