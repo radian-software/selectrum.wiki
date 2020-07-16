@@ -73,7 +73,7 @@ By default, Projectile uses Ido. To use `completing-read` instead, do
 (setq projectile-completion-system 'default)
 ``` 
 
-## Configure [mini-frame](https://github.com/muffinmad/emacs-mini-frame) with the right height
+## Display minibuffer in a child frame with [mini-frame](https://github.com/muffinmad/emacs-mini-frame)
 
 ```elisp
 (setf (alist-get
