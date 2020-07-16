@@ -72,3 +72,11 @@ By default, Projectile uses Ido. To use `completing-read` instead, do
 ```elisp
 (setq projectile-completion-system 'default)
 ``` 
+
+## Configure [miniframe](https://github.com/muffinmad/emacs-mini-frame) with the right height
+
+```elisp
+(setf (alist-get
+       'height mini-frame-show-parameters)
+      (1+ selectrum-num-candidates-displayed))
+``` 
