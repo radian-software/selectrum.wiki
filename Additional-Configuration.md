@@ -89,6 +89,7 @@ By default, Projectile uses Ido. To use `completing-read` instead, do
   "Apply prescient sorting when listing refs."
   (let ((res (funcall orig namespaces format sortby)))
     (if (or sortby
+            magit-list-refs-sortby
             (not selectrum-should-sort-p))
             res
       (prescient-sort res))))
