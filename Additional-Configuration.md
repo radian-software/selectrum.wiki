@@ -80,3 +80,16 @@ By default, Projectile uses Ido. To use `completing-read` instead, do
        'height mini-frame-show-parameters)
       (1+ selectrum-num-candidates-displayed))
 ``` 
+
+## Handle completion order for refs in [magit](https://github.com/magit/magit) with [prescient](https://github.com/raxod502/prescient.el)
+
+```elisp
+(define-advice magit-list-refs (:around (orig &optional namespaces format sortby)
+                                        prescient-sort)
+  "Apply prescient sorting when listing refs."
+  (let ((res (funcall orig namespaces format sortby)))
+    (if (or sortby
+            (not selectrum-should-sort-p))
+            res
+      (prescient-sort res))))
+```
