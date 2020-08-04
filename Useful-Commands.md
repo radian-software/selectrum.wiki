@@ -924,16 +924,18 @@ do the opposite."
                               (group (+? (not ?:)))
                               "::"
                               ;; Include the description, if one exists.
-                              (optional
-                               (0+ blank)
-                               (group (+? anychar)))
-                              ;; Sometimes a heading follows on the next line,
-                              ;; and sometimes there's any empty blank line
-                              ;; (such as before a section title).  For now,
-                              ;; assume continuation lines use indentation and
-                              ;; other lines don't.
-                              ;; (or "\n\n" "\n*")
-                              "\n" (not blank))))
+                              ;; If it doesn't, the line ends immediately.
+                              (or "\n"
+                                  (seq
+                                   (0+ blank)
+                                   (group (+? anychar))
+                                   ;; Sometimes a heading follows on the next line,
+                                   ;; and sometimes there's any empty blank line
+                                   ;; (such as before a section title).  For now,
+                                   ;; assume continuation lines use indentation and
+                                   ;; other lines don't.
+                                   ;; (or "\n\n" "\n*")
+                                  "\n" (not blank))))))
     (save-match-data
       (save-selected-window
         (completing-read
@@ -944,7 +946,7 @@ do the opposite."
            (goto-char (point-min))
            (cl-loop
             while (re-search-forward sub-topic-format nil t)
-            do (forward-line 0)         ; Go back to start.
+            do (forward-line 0)         ; Go back to start of line.
             collect (propertize (match-string 1)
                                 'selectrum-candidate-display-suffix
                                 ;; Include the description, if one exists.
