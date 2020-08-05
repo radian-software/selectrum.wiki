@@ -760,7 +760,7 @@ Depends on `projectile'."
                      (lambda (input)
                        (let ((ematch (file-name-nondirectory input)))
                          `((input . ,ematch)
-                           (candidates . ,(copy-sequence cands)))))))
+                           (candidates . ,cands))))))
            (user-error "Not in project")))))
 ```
 ## Switch to recent file
