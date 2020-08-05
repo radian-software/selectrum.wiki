@@ -4,6 +4,16 @@ Examples which show how to integrate selectrum with other packages only present 
 
 # Configuration for built-ins 
 
+## Minibuffer default add function
+
+Completion commands can set `minibuffer-default-add-function` to control which candidates a user gets offered when pressing `M-n`. A good default is to insert the symbol that was a point before entering the minibuffer:
+
+```elisp
+(setq minibuffer-default-add-function
+      (defun minibuffer-default-add-function+ ()
+        (with-selected-window (minibuffer-selected-window)
+          (list (thing-at-point 'symbol)))))
+```
 ## Complete file names at point
 
 When completing file names in shell/comint selectrum gives you the same interface as you get for `find-file`. This means the completion does not exit after one path level like with other frameworks and you can conveniently navigate to the path you are interested in. If you want to be able to get this file completion mechanism globally you can use the following:
