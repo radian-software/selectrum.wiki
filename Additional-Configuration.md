@@ -12,9 +12,10 @@ Completion commands can bind `minibuffer-default-add-function` to control which 
 (setq minibuffer-default-add-function
       (defun minibuffer-default-add-function+ ()
         (with-selected-window (minibuffer-selected-window)
-          (delq nil
-                (list (thing-at-point 'symbol)
-                      (thing-at-point 'filename))))))
+          (delete-dups
+           (delq nil
+                 (list (thing-at-point 'symbol)
+                       (thing-at-point 'filename)))))))
 ```
 ## Complete file names at point
 
