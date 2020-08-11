@@ -9,13 +9,16 @@ Examples which show how to integrate selectrum with other packages only present 
 Completion commands can bind `minibuffer-default-add-function` to control which candidates a user gets offered when pressing `M-n`. A good default is to offer the symbol or file name that where a point before entering the minibuffer:
 
 ```elisp
+(autoload 'ffap-guesser "ffap")
 (setq minibuffer-default-add-function
       (defun minibuffer-default-add-function+ ()
         (with-selected-window (minibuffer-selected-window)
           (delete-dups
            (delq nil
                  (list (thing-at-point 'symbol)
-                       (thing-at-point 'filename)))))))
+                       (thing-at-point 'list)
+                       (ffap-guesser)
+                       (thing-at-point-url-at-point)))))))
 ```
 ## Complete file names at point
 
