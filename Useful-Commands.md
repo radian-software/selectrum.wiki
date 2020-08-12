@@ -24,11 +24,10 @@
 - [Info](#info)
     - [Jumping to an Info Node](#jumping-to-an-info-node)
 - [Misc (by lorniu)](#misc-by-lorniu)
-    - [helper functions/macros](#helper-functionsmacros)
-    - [Imenu](#imenu)
+    - [Search with ripgrep, like `counsel-rg'](#search-with-ripgrep-like-counsel-rg)
+    - [Jump to Imenu item](#jump-to-imenu-item)
     - [Jump to Page Separater position](#jump-to-page-separater-position)
-    - [Search with ripgrep](#search-with-ripgrep)
-    - [Toggle window layout](#toggle-window-layout)
+    - [Toggle between different window layouts](#toggle-between-different-window-layouts)
 
 <!-- markdown-toc end -->
 
@@ -1041,103 +1040,31 @@ For example, you can go to \"(magit)Notes\" by selecting \"magit\", then \"Notes
 
 # Misc (by lorniu)
 
-## helper functions/macros
+Use this helper macro to add action support.
 
 ```elisp
-(cl-defun selectrum-str-add-prop (str value &optional (where 'selectrum-candidate-full))
-   (add-text-properties 0 (length str) (list where value) str)
-   str)
- (cl-defmacro selectrum-make-action ((&rest args) &body body)
-   (declare (indent 1))
-   `(lambda ()
-      (interactive)
-      (put 'quit 'error-message "")
-      (run-at-time nil nil
-                   (lambda (,@args)
-                     (put 'quit 'error-message "Quit")
-                     (with-demoted-errors "Error: %S"
-                       ,@body))
-                   ,@(seq-take
-                      `((if selectrum--refined-candidates (nth selectrum--current-candidate-index selectrum--refined-candidates))
-                        selectrum--refined-candidates
-                        (selectrum-get-current-input)
-                        selectrum--current-candidate-index)
-                      (length args)))
-      (abort-recursive-edit)))
+(cl-defmacro selectrum-make-action ((&rest args) &body body)
+  (declare (indent 1))
+  `(lambda ()
+     (interactive)
+     (put 'quit 'error-message "")
+     (run-at-time nil nil
+                  (lambda (,@args)
+                    (put 'quit 'error-message "Quit")
+                    (with-demoted-errors "Error: %S"
+                      ,@body))
+                  ,@(seq-take
+                     `((if selectrum--refined-candidates (nth selectrum--current-candidate-index selectrum--refined-candidates))
+                       selectrum--refined-candidates
+                       (selectrum-get-current-input)
+                       selectrum--current-candidate-index)
+                     (length args)))
+     (abort-recursive-edit)))
 ```
 
-## Imenu
+## Search with ripgrep, like `counsel-rg'
 
 ```elisp
-(defvar selectrum-imenu+ nil)
-
-(defun im/imenu+ ()
-  "Choose from `imenu' just like `counsel-imenu'."
-  (interactive)
-  (require 'imenu)
-  (let* ((selectrum-should-sort-p nil)
-         (candidates (let* ((imenu-auto-rescan t)
-                            (items (imenu--make-index-alist t)))
-                       ;; remove *Rescan*
-                       (setq items (delete (assoc "*Rescan*" items) items))
-                       ;; special mode
-                       (when (eq major-mode 'emacs-lisp-mode)
-                         (let ((fns (cl-remove-if #'listp items :key #'cdr)))
-                           (if fns (setq items (nconc (cl-remove-if #'nlistp items :key #'cdr) `(("Functions" ,@fns)))))))
-                       ;; refine
-                       (cl-labels ((get-candidates (alist &optional prefix)
-                                     (cl-mapcan
-                                      (lambda (elm)
-                                        (if (imenu--subalist-p elm)
-                                            (get-candidates
-                                             (cl-loop for (e . v) in (cdr elm)
-                                                   collect (cons e (if (integerp v) (copy-marker v) v)))
-                                             (concat prefix (if prefix ".") (car elm)))
-                                          (let ((key (concat (if prefix (concat (propertize prefix 'face 'font-lock-keyword-face) ": "))
-                                                             (car elm))))
-                                            (list (cons key (cons key (if (overlayp (cdr elm)) (overlay-start (cdr elm)) (cdr elm))))))))
-                                      alist)))
-                         (setq items (get-candidates items)))
-                       ;; sort
-                       (cl-sort items #'string< :key #'car)))
-         (cand (completing-read "Imenu: " (mapcar #'car candidates) nil t nil selectrum-imenu+)))
-    (imenu (cdr (cl-find cand candidates :test #'string= :key #'car)))))
-```
-
-## Jump to Page Separater position
-
-```elisp
-(defvar selectrum-pages+ nil)
-
-(defun im/pages+ ()
-  "Fast jump to position just like package `counsel-page'."
-  (interactive)
-  (let* ((selectrum-should-sort-p nil)
-         (cands (let ((lst)
-                      (delim "^\014")
-                      (current-line (lambda ()
-                                      (skip-chars-forward " \t\n")
-                                      (selectrum-str-add-prop (buffer-substring (point) (line-end-position))
-                                                              (number-to-string (point))))))
-                  (save-excursion
-                    (goto-char (point-min))
-                    (save-restriction
-	                  (if (and (save-excursion (re-search-forward delim nil t))
-		                       (= 1 (match-beginning 0)))
-	                      (goto-char (match-end 0)))
-	                  (push (funcall current-line) lst)
-	                  (while (re-search-forward delim nil t)
-	                    (push (funcall current-line) lst))))
-                  (nreverse lst)))
-         (cand (completing-read "Pages: " cands nil t nil selectrum-pages+)))
-    (goto-char (string-to-number cand))
-    (recenter-top-bottom 1)))
-```
-
-## Search with ripgrep
-
-```elisp
-
 (defvar selectrum-search-rg-history nil)
 
 (defun im/search-rg+ ()
@@ -1196,17 +1123,21 @@ will search current project, if begin with 'o ' then will search org-directory.
                          (setq type nil)
                          (setq dir default-directory)))
                     ;; take space in INPUT as .*?
+                    ;; take m-space as [[:blank:]]
                     (setq input
-                          (replace-regexp-in-string "\\([^ ]\\) +\\(.\\)" "\\1.+?\\2" in))
+                          (replace-regexp-in-string
+                           " +" "[[:blank:]]"
+                           (replace-regexp-in-string
+                            "\\([^ ]\\) \\([^ ]\\)" "\\1.+?\\2"
+                            (string-trim in))))
                     (if msg
                         (prog1 nil
-                          (prog1 nil
-                            (setq-local selectrum-refine-candidates-function
-                                        (lambda (_ __) (list msg)))))
+                          (setq-local selectrum-refine-candidates-function
+                                      (lambda (_ __) (list msg))))
                       (kill-local-variable 'selectrum-refine-candidates-function)
                       (let* ((default-directory dir)
                              (cs (split-string
-                                  (shell-command-to-string (grep-expand-template command in)) "\n")))
+                                  (shell-command-to-string (grep-expand-template command input)) "\n")))
                         `((candidates . ,(funcall prop cs))
                           (input . ,input)))))))
          (cand (let ((selectrum-should-sort-p nil)
@@ -1249,6 +1180,7 @@ will search current project, if begin with 'o ' then will search org-directory.
     (if (string-match "\\`\\(.*?\\):\\([0-9]+\\):\\(.*\\)\\'" cand)
         (let ((file-name (match-string-no-properties 1 cand))
               (line-number (match-string-no-properties 2 cand)))
+          (xref-push-marker-stack) ; use M-, to go back!
           (find-file (expand-file-name file-name dir))
           (goto-char (point-min))
           (forward-line (1- (string-to-number line-number)))
@@ -1256,8 +1188,77 @@ will search current project, if begin with 'o ' then will search org-directory.
           (recenter))
       (message "Bad candidate?"))))
 ```
+## Jump to Imenu item
 
-## Toggle window layout
+```elisp
+(defvar selectrum-imenu+ nil)
+
+(defun im/imenu+ ()
+  "Choose from `imenu' just like `counsel-imenu'."
+  (interactive)
+  (require 'imenu)
+  (let* ((selectrum-should-sort-p nil)
+         (candidates (let* ((imenu-auto-rescan t)
+                            (items (imenu--make-index-alist t)))
+                       ;; remove *Rescan*
+                       (setq items (delete (assoc "*Rescan*" items) items))
+                       ;; special mode
+                       (when (eq major-mode 'emacs-lisp-mode)
+                         (let ((fns (cl-remove-if #'listp items :key #'cdr)))
+                           (if fns (setq items (nconc (cl-remove-if #'nlistp items :key #'cdr) `(("Functions" ,@fns)))))))
+                       ;; refine
+                       (cl-labels ((get-candidates (alist &optional prefix)
+                                     (cl-mapcan
+                                      (lambda (elm)
+                                        (if (imenu--subalist-p elm)
+                                            (get-candidates
+                                             (cl-loop for (e . v) in (cdr elm)
+                                                   collect (cons e (if (integerp v) (copy-marker v) v)))
+                                             (concat prefix (if prefix ".") (car elm)))
+                                          (let ((key (concat (if prefix (concat (propertize prefix 'face 'font-lock-keyword-face) ": "))
+                                                             (car elm))))
+                                            (list (cons key (cons key (if (overlayp (cdr elm)) (overlay-start (cdr elm)) (cdr elm))))))))
+                                      alist)))
+                         (setq items (get-candidates items)))
+                       ;; sort
+                       (cl-sort items #'string< :key #'car)))
+         (cand (completing-read "Imenu: " (mapcar #'car candidates) nil t nil selectrum-imenu+)))
+    (imenu (cdr (cl-find cand candidates :test #'string= :key #'car)))))
+```
+
+## Jump to Page Separater position
+
+```elisp
+(defvar selectrum-pages+ nil)
+
+(defun im/pages+ ()
+  "Fast jump to position just like package `counsel-page'."
+  (interactive)
+  (let* ((selectrum-should-sort-p nil)
+         (cands (let ((lst)
+                      (delim "^\014")
+                      (current-line (lambda ()
+                                      (skip-chars-forward " \t\n")
+                                      (let ((str (buffer-substring (point) (line-end-position)))
+                                            (value (number-to-string (point))))
+                                         (add-text-properties 0 (length str) (list 'selectrum-candidate-full value) str)
+                                         str))))
+                  (save-excursion
+                    (goto-char (point-min))
+                    (save-restriction
+	                  (if (and (save-excursion (re-search-forward delim nil t))
+		                       (= 1 (match-beginning 0)))
+	                      (goto-char (match-end 0)))
+	                  (push (funcall current-line) lst)
+	                  (while (re-search-forward delim nil t)
+	                    (push (funcall current-line) lst))))
+                  (nreverse lst)))
+         (cand (completing-read "Pages: " cands nil t nil selectrum-pages+)))
+    (goto-char (string-to-number cand))
+    (recenter-top-bottom 1)))
+```
+
+## Toggle between different window layouts
 
 ```elisp
 (defvar selectrum-views nil)
