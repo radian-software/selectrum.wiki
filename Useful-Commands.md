@@ -855,6 +855,8 @@ This is based on the same feature found in Counsel.
 Switch to open buffer or recent file. Narrow to hidden buffer with `" "` prefix, to files with `"f "` prefix and to buffers with `"b "` prefix. (See https://github.com/raxod502/selectrum/issues/9#issuecomment-631325725)
 
 ```elisp
+;; -*- lexical-binding: t -*-
+
 (defun selectrum-switch-buffer+ ()
   (interactive)
   (let* ((selectrum-should-sort-p nil)
