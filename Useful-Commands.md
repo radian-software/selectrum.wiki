@@ -829,25 +829,36 @@ This is based on the same feature found in Counsel.
   "Open a recently used file (including XDG)."
   (interactive)
   (let* ((selectrum-should-sort-p nil)
-         (all-recent-files (append (mapcar #'substring-no-properties recentf-list)
-                                   (seq-filter #'recentf-include-p (selectrum--recentf-get-xdg))))
-         (files-with-times (mapcar (lambda (file)
-                                     (cons file (file-attribute-access-time (file-attributes file))))
-                                   all-recent-files))
-         (sorted-files (delete-dups (sort files-with-times
-                                          (lambda (file1 file2)
-                                            (cond ((file-remote-p (car file1)) nil)
-                                                  ((file-remote-p (car file2)) t)
-                                                  (t (> (float-time (cdr file1))
-                                                        (float-time (cdr file2)))))))))
+         (all-recent-files
+          (append (mapcar #'substring-no-properties
+                          recentf-list)
+                  (seq-filter #'recentf-include-p
+                              (selectrum--recentf-get-xdg))))
+         (files-with-times
+          (mapcar (lambda (file)
+                    (cons file
+                          ;; Use modification time, since getting file access time
+                          ;; seems to count as accessing the file, ruining future uses.
+                          (file-attribute-modification-time (file-attributes file))))
+                  all-recent-files))
+         (sorted-files
+          (delete-dups (sort files-with-times
+                             (lambda (file1 file2)
+                               ;; Want most recent local files first.
+                               (cond ((file-remote-p (car file1)) nil)
+                                     ((file-remote-p (car file2)) t)
+                                     (t (time-less-p (cdr file2)
+                                                     (cdr file1))))))))
          (propertized-files (mapcar (lambda (f)
-                                      (propertize (car f)
+                                      (propertize (abbreviate-file-name (car f))
                                                   'selectrum-candidate-display-right-margin
+                                                  ;; Include the description, if one exists.
                                                   (propertize (current-time-string (cdr f))
                                                               'face 'completions-annotations)))
                                     sorted-files)))
-
-    (find-file (completing-read "Select recent file: " propertized-files nil t))))
+    (find-file (completing-read "Select recent file: " propertized-files
+                                nil t nil 'file-name-history
+                                (car propertized-files)))))
 ```
 
 
