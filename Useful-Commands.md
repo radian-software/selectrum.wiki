@@ -852,7 +852,6 @@ This is based on the same feature found in Counsel.
          (propertized-files (mapcar (lambda (f)
                                       (propertize (abbreviate-file-name (car f))
                                                   'selectrum-candidate-display-right-margin
-                                                  ;; Include the description, if one exists.
                                                   (propertize (current-time-string (cdr f))
                                                               'face 'completions-annotations)))
                                     sorted-files)))
