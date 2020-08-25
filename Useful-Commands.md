@@ -263,14 +263,8 @@ Except for formatting the headings, this command is very similar to the above `s
                         ;; the tree), and need to remove the most recently added
                         ;; prefix from the list (i.e., go from '(c b a) back to
                         ;; '(b a)).
-                        (setq backwards-prefix-list
-                              ;; Use negative arguments to start from end
-                              ;; of the list.  However, can't pass -0, so
-                              ;; just assign nil in that case.
-                              (if (zerop heading-level)
-                                  nil
-                                (cl-subseq backwards-prefix-list
-                                           (- heading-level)))))
+                        (setq backwards-prefix-list (last backwards-prefix-list
+                                                          heading-level)))
                       ;; Update prev-heading-level to current.
                       (setq prev-heading-level heading-level))
 
