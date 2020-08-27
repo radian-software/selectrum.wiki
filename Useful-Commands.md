@@ -202,12 +202,18 @@ Except for formatting the headings, this command is very similar to the above `s
               (cl-case major-mode
                 ;; Groups: (1) level determinant, (2) heading text.
                 ;; The top level is 0, for a zero-length determinant.
-                (emacs-lisp-mode "^;;;\\(?1:;*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
-                (markdown-mode   "^#\\(?1:#*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
-                (python-mode     "^##\\(?1:\\**\\|#*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
-                (t (user-error "selectrum-outline: No headings defined for %s." major-mode))))
+                (emacs-lisp-mode
+                 "^;;;\\(?1:;*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
+                (markdown-mode
+                 "^#\\(?1:#*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
+                (python-mode
+                 "^##\\(?1:\\**\\|#*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
+                (t
+                 (user-error "selectrum-outline: No headings defined for %s."
+                             major-mode))))
 
-             ;; Get the basic information of each heading in the accessible portion of the buffer.
+             ;; Get the basic information of each heading in the accessible
+             ;; portion of the buffer.
              (buffer-contents (split-string (buffer-string) "\n"))
              (headings
               (cl-loop for txt in buffer-contents
@@ -226,10 +232,7 @@ Except for formatting the headings, this command is very similar to the above `s
                ;; We're not moving point, so `save-excursion' isn't needed
                ;; anywhere.
                with current-line-number = (line-number-at-pos (point))
-               ;; Variables for keeping track of heading "path".
-               with backwards-prefix-list = ()
-               with prev-heading-level = 0
-               with prev-heading-text = nil
+               ;; Create a line-number format.
                ;; There are a few reasons to include the line number at the
                ;; beginning of the candidate:
                ;; 1. Emacs won't show duplicate candidates, so we need a way to
@@ -246,42 +249,38 @@ Except for formatting the headings, this command is very similar to the above `s
                with number-format = (format "L%%0%dd: "
                                             (length (number-to-string
                                                      (length buffer-contents))))
+               ;; Variables for keeping track of heading "path".
+               with backwards-prefix-list = ()
+               with prev-heading-level = 0
+               for prev-heading-text  = nil then heading-text
                for (heading-text heading-level line-num) in headings
-               do (progn
-                    ;; Check if we've moved to a different level.
-                    (when (/= heading-level prev-heading-level)
-                      ;; If we're still at the same heading level, then we don't
-                      ;; need to adjust the heading prefix list.  Otherwise, we
-                      ;; update the prefix list appropriately.
-                      (if (> heading-level
-                             prev-heading-level)
-                          ;; If we've moved to a greater level, add the previous
-                          ;; heading to the heading prefix list so that we can
-                          ;; prepend it to the current heading when formatting.
-                          (push prev-heading-text backwards-prefix-list)
-                        ;; Otherwise, we've moved to a lower level (higher up
-                        ;; the tree), and need to remove the most recently added
-                        ;; prefix from the list (i.e., go from '(c b a) back to
-                        ;; '(b a)).
-                        (setq backwards-prefix-list (last backwards-prefix-list
-                                                          heading-level)))
-                      ;; Update prev-heading-level to current.
-                      (setq prev-heading-level heading-level))
-
-                    ;; After checking if we need to push the previous heading
-                    ;; into the prefix (even if we didn't), we always update the
-                    ;; variable holding previous heading.
-                    (setq prev-heading-text heading-text))
+               do (cond
+                   ;; If we've moved to a greater level (further down the tree),
+                   ;; add the previous heading to the heading prefix list so
+                   ;; that we can prepend it to the current heading when
+                   ;; formatting.
+                   ((> heading-level prev-heading-level)
+                    (setq backwards-prefix-list (cons prev-heading-text
+                                                      backwards-prefix-list)
+                          prev-heading-level heading-level))
+                   ;; Otherwise, if we've moved to a lower level (higher up the
+                   ;; tree), and need to remove the most recently added prefix
+                   ;; from the list (i.e., go from '(c b a) back to '(b a)).
+                   ((< heading-level prev-heading-level)
+                    (setq backwards-prefix-list (last backwards-prefix-list
+                                                      heading-level)
+                          prev-heading-level heading-level))
+                   ;; Otherwise, do nothing.
+                   (t nil))
                collect (cons (concat
                               (format number-format line-num)
                               (string-join (reverse backwards-prefix-list)
                                            "/")
                               (and backwards-prefix-list "/")
                               heading-text)
-                             ;; Find distance from the heading line
-                             ;; to the current line.
-                             ;; Positive for lines after, and
-                             ;; negative for lines  before.
+                             ;; Find distance from the heading line to the
+                             ;; current line.  Positive for lines after, and
+                             ;; negative for lines before.
                              (- line-num current-line-number))))
 
              ;; Get default candidate.
