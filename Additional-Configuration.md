@@ -67,15 +67,16 @@ The built-in `file-name-shadow-mode` works with selectrum out of the box. For ex
 
 ## Correcting spelling errors with [flyspell-correct](https://github.com/d12frosted/flyspell-correct)
 
-The default interface (`flyspell-correct-dummy`), works with `completing-read`, and so with Selectrum. To ensure that you are using the default interface, you can do
+The default interface (`flyspell-correct-dummy`), already works with Selectrum. To ensure that you are using the default interface, you can do
 
 ```elisp 
 (setq flyspell-correct-interface #'flyspell-correct-dummy)
 ```
 
-When `flyspell-correct` provides a list of candidates to `completing-read`, it appends alternative actions the end of the list (`[SAVE]`, `[ACCEPT (session)]`, `[ACCEPT (buffer)]`, and `[SKIP]`). To keep these actions at the end of the list, you can advise `flyspell-correct-dummy` like below.
+When `flyspell-correct` provides candidates to `completing-read`, it appends alternative actions (`[SAVE]`, `[ACCEPT (session)]`, `[ACCEPT (buffer)]`, and `[SKIP]`) to the list of possible spelling corrections. As of 2020 August 28, `flyspell-correct-dummy` no longer allows these candidates to be sorted (meaning that the actions are now always at the end of the candidate list). If you are using an older version, you can achieve the same effect by advising `flyspell-correct-dummy` like below.
 
 ```elisp
+;; Not needed for newer versions of `flyspell-correct'.
 (advice-add 'flyspell-correct-dummy :around
               (defun my--fsc-wrapper (func &rest args)
                 (let ((selectrum-should-sort-p nil))
