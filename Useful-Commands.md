@@ -148,38 +148,63 @@ For those who want it, here is a command to jump to the beginning of a matching 
 
 ```elisp
 (defvar selectrum-swiper-history nil "Submission history for `selectrum-swiper'.")
+(autoload 'selectrum-read "selectrum")
 (defun selectrum-swiper ()
   "Search for a matching line and jump to the beginning of its text.  Obeys narrowing."
   (interactive)
   (let* ((selectrum-should-sort-p nil)
-         (line-choices (cl-loop
-                        with minimum-line-number = (line-number-at-pos (point-min) t)
-                        with buffer-text-lines = (split-string (buffer-string) "\n")
-                        with number-format = (format "L%%0%dd: " (length (number-to-string (length buffer-text-lines))))
-                        for txt in buffer-text-lines
-                        for num from minimum-line-number to (+ minimum-line-number
-                                                               (1- (length buffer-text-lines)))
-                        unless (string-empty-p txt) ; Just skip empty lines.
-                        collect (concat (format number-format num) txt)))
-         ;; Get the matching line.
-         (chosen-line (completing-read "Jump to matching line: " line-choices
-                                       nil t nil 'selectrum-swiper-history))
-         ;; Stop at the ":". It is followed by one " ".
-         (line-number-prefix (seq-take-while (lambda (char)
-                                               (not (char-equal ?: char)))
-                                             chosen-line))
-         ;; Get the corresponding line number, skipping the "L" in line-number-prefix.
-         (chosen-line-number (string-to-number (substring line-number-prefix 1)))
          ;; Get the current line number for determining the travel distance.
-         (current-line-number (line-number-at-pos (point) t)))
+         (current-line-number (line-number-at-pos (point) t))
 
-    (push-mark (point) t)
-    ;; Manually edit history to remove line numbers.
-    (setcar selectrum-swiper-history (substring chosen-line
-                                                ;; Want after line-prefix followed by ": ".
-                                                (+ (length line-number-prefix) 2)))
-    (forward-line (- chosen-line-number current-line-number))
-    (beginning-of-line-text 1)))
+         (default-cand-and-line-choices
+           (cl-loop
+            with minimum-line-number = (line-number-at-pos (point-min) t)
+            with buffer-text-lines = (split-string (buffer-string) "\n")
+            with number-format = (concat
+                                  "L%0"
+                                  (number-to-string
+                                   (length (number-to-string
+                                            (length buffer-text-lines))))
+                                  "d: ")
+
+            with closest-candidate = nil
+            with distance-to-current-line = nil
+            with smallest-distance-to-current-line = most-positive-fixnum
+
+            with formatted-line = nil
+            with formatted-lines = nil
+
+            for txt in buffer-text-lines
+            for num = minimum-line-number then (1+ num)
+            unless (string-empty-p txt) ; Just skip empty lines.
+            do
+            (setq formatted-line (propertize
+                                  txt
+                                  'selectrum-candidate-display-prefix
+                                  (propertize
+                                   (format number-format num)
+                                   'face 'completions-annotations)
+                                  'line-num num)
+                  distance-to-current-line (abs (- current-line-number num)))
+            (push formatted-line formatted-lines)
+            (when (< distance-to-current-line
+                     smallest-distance-to-current-line)
+              (setq smallest-distance-to-current-line distance-to-current-line
+                    closest-candidate formatted-line))
+            finally return (cons closest-candidate
+                                 (nreverse formatted-lines))))
+         (default-cand (car default-cand-and-line-choices))
+         (line-choices (cdr default-cand-and-line-choices))
+
+         ;; Get the matching line.
+         (chosen-line (selectrum-read "Jump to matching line: "
+                                      line-choices
+                                      :default-candidate default-cand
+                                      :history 'selectrum-swiper-history
+                                      :require-match t
+                                      :no-move-default-candidate t))
+
+         (chosen-line-number (get-text-property 0 'line-num chosen-line)))
 ```
 
 
@@ -189,6 +214,7 @@ Except for formatting the headings, this command is very similar to the above `s
 
 ```elisp
 (defvar selectrum-outline-history nil "History of chosen headings for `selectrum-outline'.")
+(autoload 'selectrum-read "selectrum")
 (defun selectrum-outline ()
   "Jump to a heading.  Regexps are pre-defined.  Obeys narrowing."
   (interactive)
