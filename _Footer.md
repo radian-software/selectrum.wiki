@@ -1,3 +1,5 @@
+## Setting Font
+
 Select the xfont for set for the system. This should be improved by displaying the fonts in a more friendly format. 
 And (like counsel-fonts) providing a preview of the fonts next to the candidates.
 
@@ -7,6 +9,8 @@ And (like counsel-fonts) providing a preview of the fonts next to the candidates
   (interactive)
   (set-frame-font (completing-read "Choose font:" (x-list-fonts "*"))))
 ```
+## Using swiper in an org buffer
+
 In an org mode buffer, when you search for text that is in a fold Selectrum swiper doesn't take care of opening the folds so you can see the text you're at. You can call the following function at the end of selectrum swiper. 
 
 ```elisp
@@ -30,6 +34,8 @@ In an org mode buffer, when you search for text that is in a fold Selectrum swip
 
 (advice-add #'selectrum-swiper :around #'selectrum:reveal-if-in-org-folds)
 ``` 
+## org capture template
+
 This code is based on `counsel-org-capture`. It allows you to use selectrum to select an org capture template.
 
 ```elisp
