@@ -160,6 +160,9 @@ into search:
 ```
 
 # Jumping to Lines
+
+*Note:* Previous versions of the commands `selectrum-swiper` and `selectrum-outline` had a more generic approach which used the standard `completing-read` function. To bypass some of Emacs's built-in limitations (which may change in the future) and to improve the experience regarding sorting and the default candidate, these commands were changed to use `selectrum-read`. If you wish to see/use the more generic versions, they are still accessible via the `Page History` button.
+
 ## Swiper-like Jumping to Matching Lines
 
 For those who want it, here is a command to jump to the beginning of a matching line.
