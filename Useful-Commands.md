@@ -249,7 +249,7 @@ Except for formatting the headings, this command is very similar to the above `s
                "^;;;\\(?1:;*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
               (markdown-mode
                "^#\\(?1:#*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
-              (org-mode    ; See also `org-goto', which is specific to Org mode.
+              ((outline-mode org-mode)  ; See also `org-goto', which is specific to Org mode.
                "^\\*\\(?1:\\**\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
               (python-mode
                "^##\\(?1:\\**\\|#*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
@@ -305,46 +305,52 @@ Except for formatting the headings, this command is very similar to the above `s
               for prev-heading-text  = nil then heading-text
 
               for (heading-text heading-level line-num) in headings
-              do
+
               ;; Decide whether to update the prefix list and the previous
               ;; heading level.
-              (cond
-               ;; If we've moved to a greater level (further down the tree),
-               ;; add the previous heading to the heading prefix list so
-               ;; that we can prepend it to the current heading when
-               ;; formatting.
-               ((> heading-level prev-heading-level)
-                (setq backwards-prefix-list (cons prev-heading-text
-                                                  backwards-prefix-list)
-                      prev-heading-level heading-level))
-               ;; Otherwise, if we've moved to a lower level (higher up the
-               ;; tree), and need to remove the most recently added prefix
-               ;; from the list (i.e., go from '(c b a) back to '(b a)).
-               ((< heading-level prev-heading-level)
-                (setq backwards-prefix-list (last backwards-prefix-list
-                                                  heading-level)
-                      prev-heading-level heading-level))
-               ;; Otherwise, do nothing.
-               (t nil))
+              do (cond
+                  ;; If we've moved to a greater level (further down the tree),
+                  ;; add the previous heading to the heading prefix list so
+                  ;; that we can prepend it to the current heading when
+                  ;; formatting.
+                  ((> heading-level prev-heading-level)
+                   (setq backwards-prefix-list (cons prev-heading-text
+                                                     backwards-prefix-list)
+                         prev-heading-level heading-level))
+                  ;; Otherwise, if we've moved to a lower level (higher up the
+                  ;; tree), and need to remove the most recently added prefix
+                  ;; from the list (i.e., go from '(c b a) back to '(b a)).
+                  ((< heading-level prev-heading-level)
+                   (setq backwards-prefix-list (last backwards-prefix-list
+                                                     heading-level)
+                         prev-heading-level heading-level))
+                  ;; Otherwise, do nothing.
+                  (t nil))
 
-              ;; Decide whether the previous heading was the default.
-              (when default-not-found
-                (if (> (- line-num current-line-number) 0)
-                    (setq default-heading prev-formatted-heading
-                          default-not-found nil)
-                  (setq prev-formatted-heading formatted-heading)))
-
+              ;; Create heading of form "L#: a/b/c" as:
+              ;; - having a text property holding the line number
+              ;; - prepended with a formatted line number,
+              ;;   with the face `completions-annotations'.
               for formatted-heading = (propertize
                                        (concat
-                                        (string-join (reverse backwards-prefix-list)
-                                                     "/")
+                                        (string-join
+                                         (reverse backwards-prefix-list)
+                                         "/")
                                         (and backwards-prefix-list "/")
                                         heading-text)
                                        'line-number line-num
                                        'selectrum-candidate-display-prefix
-                                       (propertize (format number-format line-num)
-                                                   'face 'completions-annotations))
+                                       (propertize
+                                        (format number-format line-num)
+                                        'face 'completions-annotations))
               collect formatted-heading into formatted-headings
+
+              ;; Decide whether the previous heading was the default.
+              do (when default-not-found
+                   (if (> (- line-num current-line-number) 0)
+                       (setq default-heading prev-formatted-heading
+                             default-not-found nil)
+                     (setq prev-formatted-heading formatted-heading)))
 
               finally return (cons default-heading
                                    formatted-headings)))
