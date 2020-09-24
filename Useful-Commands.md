@@ -539,14 +539,14 @@ There aren't many changes needed to create a version for Evil marks (created wit
 ```elisp
 (defvar evil-markers-alist)
 (defun selectrum-evil-marks ()
-  "Jump to a marker in `evil-marker-alist', signified by a highlighted \"|\" (the vertical bar character).
+  "Jump to a marker in `evil-marker-alist', signified by a highlighted \"|\".
 Currently truncates line if longer than window body width."
   (interactive)
-  (if-let ((placed-markers (seq-sort-by
-                            #'car #'<
-                            (cl-remove-if (lambda (elem)
-                                            (not (markerp (cdr-safe elem))))
-                                          evil-markers-alist))))
+  (if-let ((placed-markers
+            (sort (cl-remove-if (lambda (elem)
+                                  (not (markerp (cdr-safe elem))))
+                                evil-markers-alist)
+                  #'car-less-than-car)))
       (let* ((selectrum-should-sort-p nil)
              (formatted-candidates
               (save-excursion
@@ -659,6 +659,8 @@ Register contents and types are searchable. Therefore, to only browse registers 
 (require 'frameset)
 (require 'register)
 
+
+;;;###autoload
 (defun selectrum-registers ()
   "Use a register, such as jumping to a buffer location or inserting text.
 
@@ -679,125 +681,140 @@ window configurations are applied."
   (interactive)
   (let* ((selectrum-should-sort-p nil)
          (formatted-registers
-          ;; Want to combine formatting and action function, so that we only have to check
-          ;; the type of the register contents once.
-          (mapcar (lambda (reg)
-                    (append (let ((val (cdr reg)))
-                              ;; Many of these description strings are copied from their
-                              ;; respective Emacs library.
-                              (pcase val
-                                ;; File Names
-                                (`(file . ,file-name)
-                                 (list (concat "File: " file-name)
-                                       #'jump-to-register))
+          ;; Want to combine formatting and action function, so that we only
+          ;; have to check the type of the register contents once.
+          ;; Therefore, we create a list of lists, each inner list being of the
+          ;; form ("Text form of candidate" #'action-function key-event).
+          ;; Next, the text form is propertized.
+          (mapcar
+           (lambda (reg)
+             (append (let ((val (cdr reg)))
+                       ;; Many of these description strings are copied from
+                       ;; their respective Emacs library.
+                       (pcase val
+                         ;; File Names
+                         (`(file . ,file-name)
+                          (list (concat "File: " file-name)
+                                #'jump-to-register))
 
-                                ;; File Queries
-                                ;; Registered markers of file buffers are turned into
-                                ;; file queries after their respective buffer is closed.
-                                (`(file-query ,file-name ,position)
-                                 (list (concat "Position: " file-name
-                                               " at " (number-to-string position))
-                                       #'jump-to-register))
+                         ;; File Queries
+                         ;; Registered markers of file buffers are turned
+                         ;; into file queries after their respective
+                         ;; buffer is closed.
+                         (`(file-query ,file-name ,position)
+                          (list (concat "Position: " file-name
+                                        " at " (number-to-string position))
+                                #'jump-to-register))
 
-                                ;; Frame Configurations or Frame Set
-                                ((pred frameset-register-p)
-                                 (list (let* ((fs (frameset-register-frameset val))
-                                              (ns (length (frameset-states fs))))
-                                         (format "Frame configuration: %d frame%s, saved on %s."
-                                                 ns
-                                                 (if (= 1 ns) "" "s")
-                                                 (format-time-string "%c" (frameset-timestamp fs))))
-                                  #'jump-to-register))
+                         ;; Frame Configurations or Frame Set
+                         ((pred frameset-register-p)
+                          (list
+                           (let* ((fs (frameset-register-frameset val))
+	                          (ns (length (frameset-states fs))))
+                             (format
+                              "Frame configuration: %d frame%s, saved on %s."
+		              ns
+		              (if (= 1 ns) "" "s")
+		              (format-time-string "%c"
+                                                  (frameset-timestamp fs))))
+                           #'jump-to-register))
 
-                                ;; Keyboard Macros
-                                ((pred kmacro-register-p)
-                                 (list (concat "Keyboard macro: "
-                                               (condition-case nil
-                                                   (format-kbd-macro (kmacro-register-macro val) 1)
-                                                 ;; Recover from error from `edmacro-fix-menu-commands'.
-                                                 ;; In Emacs 27, it looks like mouse events are silently skipped over.
-                                                 (error "Warning: Cannot display macros containing mouse clicks")))
-                                       #'jump-to-register))
+                         ;; Keyboard Macros
+                         ((pred kmacro-register-p)
+                          (list
+                           (concat
+                            "Keyboard macro: "
+                            (condition-case nil
+                                (format-kbd-macro
+                                 (kmacro-register-macro val)
+                                 1)
+                              ;; Recover from error from
+                              ;; `edmacro-fix-menu-commands'.  In Emacs
+                              ;; 27, it looks like mouse events are
+                              ;; silently skipped over.
+                              (error "Warning: Cannot display macros containing mouse clicks")))
+                           #'jump-to-register))
 
-                                ;; Markers
-                                ((pred markerp)
-                                 (list (concat "Position: "
-                                               (if-let ((buf (marker-buffer val)))
-                                                   (concat (buffer-name buf)
-                                                           " at "
-                                                           (number-to-string (marker-position val)))
-                                                 "Buffer no longer exists."))
-                                       #'jump-to-register))
+                         ;; Markers
+                         ((pred markerp)
+                          (list
+                           (concat "Position: "
+                                   (if-let ((buf (marker-buffer val)))
+                                       (concat
+                                        (buffer-name buf)
+                                        " at "
+                                        (number-to-string
+                                         (marker-position val)))
+                                     "Buffer no longer exists."))
+                           #'jump-to-register))
 
-                                ;; Numbers
-                                ((pred numberp)
-                                 (list (concat "Number: " (number-to-string val))
-                                       #'insert-register))
+                         ;; Numbers
+                         ((pred numberp)
+                          (list (concat "Number: " (number-to-string val))
+                                #'insert-register))
 
-                                ;; Rectangles
-                                ((and `(,elem1 . ,_)
-                                      (guard (stringp elem1)))
-                                 ;; NOTE: You'll need to adjust the indentation given your
-                                 ;;       Selectrum settings.
-                                 (list (concat "Rectangle: "
-                                               (string-join
-                                                val
-                                                "\n                "))
-                                       #'insert-register))
+                         ;; Rectangles
+                         ((and `(,elem1 . ,_)
+                               (guard (stringp elem1)))
+                          (list (concat "Rectangle: " (string-join val "\n"))
+                                #'insert-register))
 
-                                ;; Strings
-                                ((pred stringp)
-                                 (list (concat "Text: " val)
-                                       ;; Could also do the following to flatten text.
-                                       ;; (concat "Text: "
-                                       ;;   (replace-regexp-in-string
-                                       ;;    "\n"
-                                       ;;    (propertize "^J" 'face 'escape-glyph)
-                                       ;;    ;; (substring-no-properties val)
-                                       ;;    val))
-                                       #'insert-register))
+                         ;; Strings
+                         ((pred stringp)
+                          (list (concat "Text: " val)
+                                #'insert-register))
 
-                                ;; Window Configurations
-                                ((and `(,window-config ,_)
-                                      (guard (window-configuration-p window-config)))
-                                 (list
-                                  (let* ((stored-window-config window-config)
-                                         (window-config-frame (window-configuration-frame stored-window-config))
-                                         (current-frame (selected-frame)))
-                                    ;; These mostly copied from register.el.
-                                    (format "Window configuration: %s."
-                                            (if (frame-live-p window-config-frame)
-                                                (with-selected-frame window-config-frame
-                                                  (save-window-excursion
-                                                    (set-window-configuration stored-window-config)
-                                                    (concat
-                                                     (mapconcat (lambda (w) (buffer-name (window-buffer w)))
-                                                                (window-list (selected-frame)) ", ")
-                                                     (unless (eq current-frame window-config-frame)
-                                                       " in another frame"))))
-                                              "dead frame")))
-                                  #'jump-to-register))
+                         ;; Window Configurations
+                         ((and `(,window-config ,_)
+                               (guard (window-configuration-p window-config)))
+                          (list
+                           (let* ((stored-window-config window-config)
+                                  (window-config-frame
+                                   (window-configuration-frame stored-window-config))
+                                  (current-frame (selected-frame)))
+                             ;; These mostly copied from register.el.
+                             (format
+                              "Window configuration: %s."
+                              (if (frame-live-p window-config-frame)
+                                  (with-selected-frame window-config-frame
+                                    (save-window-excursion
+                                      (set-window-configuration stored-window-config)
+                                      (concat
+                                       (mapconcat
+                                        (lambda (w)
+                                          (buffer-name (window-buffer w)))
+                                        (window-list (selected-frame)) ", ")
+                                       (unless (eq current-frame
+                                                   window-config-frame)
+                                         " in another frame"))))
+                                "dead frame")))
+                           #'jump-to-register))
 
-                                ;; For anything else, just mark it as garbage.
-                                (_ '(garbage))))
-                            ;; The register key.
-                            (list (car reg))))
-                  ;; Destructively sort a copy of the alist by ordering the keys.
-                  (seq-sort-by #'car #'< (copy-sequence register-alist))))
+                         ;; For anything else, just mark it as garbage.
+                         (_ '(garbage))))
+                     ;; The register key.
+                     (list (car reg))))
+           ;; Destructively sort a copy of the alist by ordering the keys.
+           (sort (copy-sequence register-alist) #'car-less-than-car)))
          ;; Remove anything marked as garbage.
-         (filtered-choices (seq-remove (lambda (choice) (eq (car choice) 'garbage))
+         (filtered-choices (seq-remove (lambda (choice)
+                                         (eq (car choice) 'garbage))
                                        formatted-registers))
 
          ;; Create candidates as a list of strings.
          (actual-candidates (mapcar (lambda (choice)
-                                      (propertize (car choice)
-                                                  'selectrum-candidate-display-prefix
-                                                  (concat (single-key-description (caddr choice))
-                                                          ": ")))
+                                      (propertize
+                                       (car choice)
+                                       'selectrum-candidate-display-prefix
+                                       (concat
+                                        (single-key-description (caddr choice))
+                                        ": ")))
                                     filtered-choices))
 
          ;; Use the selected string to match the desired register.
-         (chosen-register (assoc (completing-read "Select register: " actual-candidates nil t)
+         (chosen-register (assoc (completing-read "Select register: "
+                                                  actual-candidates
+                                                  nil t)
                                  filtered-choices)))
 
     ;; Apply the correct action function to the register key.
