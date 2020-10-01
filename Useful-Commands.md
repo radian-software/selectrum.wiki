@@ -1046,6 +1046,7 @@ The command `selectrum-info` has you select a top-level node, like `"emacs"` or 
 (defvar Info-additional-directory-list)
 (defvar Info-default-directory-list)
 (declare-function info-initialize "info")
+(declare-function cl-mapcar "cl-lib")
 
 (defcustom selectrum-info-default-other-window t
   "Whether `selectrum-info' (and derived commands) should display
@@ -1055,7 +1056,7 @@ do the opposite."
   :group 'selectrum)
 
 (defun selectrum--info-get-child-node (top-node)
-  "Create and select from a list of Info nodes found in the parent node."
+  "Create and select from a list of Info nodes found in the parent node TOP-NODE."
   (let (;; It's reasonable to assume that sections are intentionally
         ;; ordered in a certain way, so we preserve that order.
         (selectrum-should-sort-p nil)
@@ -1077,7 +1078,7 @@ do the opposite."
                                    ;; assume continuation lines use indentation and
                                    ;; other lines don't.
                                    ;; (or "\n\n" "\n*")
-                                  "\n" (not blank))))))
+                                   "\n" (not blank))))))
     (save-match-data
       (save-selected-window
         (completing-read
@@ -1086,24 +1087,60 @@ do the opposite."
            ;; Some nodes created from multiple files.
            (info top-node (current-buffer))
            (goto-char (point-min))
-           (cl-loop
-            while (re-search-forward sub-topic-format nil t)
-            do (forward-line 0)         ; Go back to start of line.
-            collect (propertize (match-string 1)
-                                'selectrum-candidate-display-suffix
-                                ;; Include the description, if one exists.
-                                (when-let ((desc (match-string 2)))
+           (cl-loop while (re-search-forward sub-topic-format nil t)
+                 do (forward-line 0)         ; Go back to start of line.
+                 collect (match-string 1) into node-names
+                 collect (match-string 2) into descriptions
+                 ;; If a node has a description, it helps if that description is
+                 ;; also searchable.  For the normal `*Completions*' buffer, that
+                 ;; can be done using regular annotation data.  For Selectrum,
+                 ;; (in which annotations can't currently be matched against),
+                 ;; this can be done by including the annotation in the
+                 ;; displayed text and setting the `selectrum-candidate-full'
+                 ;; property to be the actual node name.
+                 finally return
+                 (if selectrum-mode
+                     (cl-mapcar (lambda (node-name description)
                                   (propertize
-                                   (concat " - "
-                                           (replace-regexp-in-string
-                                            "\n" ""
-                                            (replace-regexp-in-string
-                                             " +" " " desc)))
-                                   'face 'completions-annotations))))))))))
+                                   (concat
+                                    node-name
+                                    (when description
+                                      (propertize
+                                       (concat " - "
+                                               (replace-regexp-in-string
+                                                "\n" ""
+                                                (replace-regexp-in-string
+                                                 " +" " " description)))
+                                       'face 'completions-annotations)))
+                                   'selectrum-candidate-full
+                                   node-name))
+                                node-names descriptions)
+                   (let ((name-desc-pairs
+                          (cl-mapcar (lambda (node-name description)
+                                       (cons node-name
+                                             (when description
+                                               (concat
+                                                " - "
+                                                (replace-regexp-in-string
+                                                 "\n" ""
+                                                 (replace-regexp-in-string
+                                                  " +" " " description))))))
+                                     node-names descriptions)))
+                     (lambda (input predicate action)
+                       (if (eq action 'metadata)
+                           `(metadata
+                             (annotation-function
+                              . ,(lambda (cand)
+                                   (cdr (assoc cand name-desc-pairs)))))
+                         (complete-with-action action
+                                               name-desc-pairs
+                                               input
+                                               predicate))))))))))))
 
 ;;;###autoload
 (defun selectrum-info (other-window-opposite-p &optional top-node)
-    "Go to a node of an Info topic.  With a prefix argument, do the opposite
+  "Go to a node of an Info topic.
+With a prefix argument, do the opposite
 of `selectrum-info-default-other-window'.
 For example, you can go to \"(magit)Notes\" by selecting \"magit\", then \"Notes\" ."
   (interactive "P")
@@ -1121,26 +1158,26 @@ For example, you can go to \"(magit)Notes\" by selecting \"magit\", then \"Notes
             (cl-loop for directory in (append (or Info-directory-list
                                                   Info-default-directory-list)
                                               Info-additional-directory-list)
-                     ;; If the directory exists
-                     when (file-directory-p directory)
-                     ;; get all files with ".info" in their name.
-                     append (directory-files directory nil "\\.info" t)))
+                  ;; If the directory exists
+                  when (file-directory-p directory)
+                  ;; get all files with ".info" in their name.
+                  append (directory-files directory nil "\\.info" t)))
 
            ;; Get the names of the Info nodes, based on the file names.
            (node-names (cl-remove-duplicates
                         (cl-loop for file in node-files
-                                 do (string-match "\\(.+?\\)\\." file)
-                                 collect (match-string 1 file))
+                              do (string-match "\\(.+?\\)\\." file)
+                              collect (match-string 1 file))
                         :test #'equal))
 
            ;; Select a top node/topic.
            (chosen-top-node (cond
-                             ((null top-node)
-                              (completing-read "Info Topic: " node-names nil t))
-                             ((member top-node node-names)
-                              top-node)
-                             (t (error "Top-level Info node does not exist: %s"
-                                       top-node))))
+                              ((null top-node)
+                               (completing-read "Info Topic: " node-names nil t))
+                              ((member top-node node-names)
+                               top-node)
+                              (t (error "Top-level Info node does not exist: %s"
+                                        top-node))))
 
            ;; Select a child node.
            (chosen-child-node (selectrum--info-get-child-node chosen-top-node)))
