@@ -226,7 +226,11 @@ See also [Using swiper in an org buffer](#using-swiper-in-an-org-buffer).
                                       :require-match t
                                       :no-move-default-candidate t))
 
-         (chosen-line-number (get-text-property 0 'line-num chosen-line)))))
+         (chosen-line-number (get-text-property 0 'line-num chosen-line)))
+
+    (push-mark (point) t)
+    (forward-line (- chosen-line-number current-line-number))
+    (beginning-of-line-text 1)))
 ```
 
 
