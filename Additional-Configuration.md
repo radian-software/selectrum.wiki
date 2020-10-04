@@ -111,3 +111,13 @@ By default, Projectile uses Ido. To use `completing-read` instead, do
             res
       (prescient-sort res))))
 ```
+
+## Handle `complete-symbol` with [SLIME](https://github.com/slime/slime)
+
+SLIME is old enough that it doesn't obey the `completion-in-region-function` API, this doesn't matter with company (see [slime-company](https://github.com/anwyn/slime-company)) but normally it won't use selectrum for completions. To fix this, use the following advice:
+
+```elisp
+(advice-add 'slime-display-or-scroll-completions :around
+             (defun my--slime-completion-in-region (_ completions start end)
+               (completion-in-region start end completions)))
+```
