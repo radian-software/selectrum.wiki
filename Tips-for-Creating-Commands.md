@@ -1,4 +1,4 @@
-# Using Associated Data Instead of the Candidate Itself
+# Associating Data with a Candidate
 
 Sometimes, one wishes to select a candidate from a list, but actually use data associated with the candidate instead of the candidate itself. 
 
