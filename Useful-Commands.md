@@ -968,8 +968,10 @@ This is based on the same feature found in Counsel.
          (sorted-files
           (delete-dups (sort files-with-times
                              (lambda (file1 file2)
-                               ;; Want most recent local files first.
-                               (cond ((file-remote-p (car file1)) nil)
+                               ;; Want existing most recent local files first.
+                               (cond ((not (file-exists-p (car file1))) nil)
+                                     ((not (file-exists-p (car file2))) t)
+                                     ((file-remote-p (car file1)) nil)
                                      ((file-remote-p (car file2)) t)
                                      (t (time-less-p (cdr file2)
                                                      (cdr file1))))))))
