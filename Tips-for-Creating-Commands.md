@@ -1,3 +1,11 @@
+<!-- markdown-toc start - Don't edit this section. Run M-x markdown-toc-refresh-toc -->
+**Table of Contents**
+- [Associating Data with a Candidate](#associating-data-with-a-candidate)
+- [Completion Metadata and Related Information](#completion-metadata-and-related-information)
+  - [Annotating Candidates](#annotating-candidates)
+  - [Sorting Candidates](#sorting-candidates)
+<!-- markdown-toc end -->
+
 # Associating Data with a Candidate
 
 Sometimes, one wishes to select a candidate from a list, but actually use data
