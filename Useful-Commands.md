@@ -451,12 +451,11 @@ are not shown."
 
 # Markers (The Mark Ring)
 
-While `pop-to-mark-command` is good for quickly returning to a previous location, it is nice to have more context when trying to go further back in the mark ring. The following command shows the line and position of each mark in `mark-ring`, representing the mark location as a highlighted `|`. The `|` is by default highlighted using the face `highlight`, but can be customized in `selectrum-marks-highlight-face`.
+While `pop-to-mark-command` is good for quickly returning to a previous location, it is nice to have more context when trying to go further back in the mark ring. The following command shows the line and position of each mark in `mark-ring`, representing the mark location as a highlighted `|`. The `|` is highlighted using the face `selectrum-marks-highlight`, which by default inherits from the face `highlight`.
 
 ```elisp
-(defcustom selectrum-marks-highlight-face 'highlight
-  "The face used to highlight the mark (shown as \"|\") in `selectrum-marks'."
-  :type 'face
+(defface selectrum-marks-highlight '((t :inherit highlight))
+  "Face used to highlight the position of the mark in `selectrum-marks'."
   :group 'selectrum)
 
 (defvar selectrum--marks-history ()
@@ -501,7 +500,7 @@ Currently truncates line if longer than window body width."
                        for highlighted-candidate = (concat (substring line-string 0 str-pos)
                                                            (propertize
                                                             "|"
-                                                            'face selectrum-marks-highlight-face)
+                                                            'face 'selectrum-marks-highlight)
                                                            (substring line-string str-pos))
 
                        ;; Create the final formatting of each candidate.
