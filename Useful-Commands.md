@@ -17,7 +17,8 @@ When creating commands based on Selectrum, try to think about whether they actua
     - [Swiper-like Jumping to Matching Lines](#swiper-like-jumping-to-matching-lines)
     - [Jumping to Outline Headings](#jumping-to-outline-headings)
 - [Keyboard Macros](#keyboard-macros)
-- [Markers (The Mark Ring)](#markers-the-mark-ring)
+- [Markers](#markers) 
+    - [The Mark Ring](#the-mark-ring)
     - [Evil Marks](#evil-marks)
 - [Org](#org)
     - [Org Capture Template](#org-capture-template)
@@ -448,8 +449,8 @@ are not shown."
                           kmacro-counter-format))))))
     (user-error "selectrum-kmacro: No keyboard macros defined.")))
 ```
-
-# Markers (The Mark Ring)
+# Markers
+# The Mark Ring
 
 While `pop-to-mark-command` is good for quickly returning to a previous location, it is nice to have more context when trying to go further back in the mark ring. The following command shows the line and position of each mark in `mark-ring`, representing the mark location as a highlighted `|`. The `|` is highlighted using the face `selectrum-marks-highlight`, which by default inherits from the face `highlight`.
 
