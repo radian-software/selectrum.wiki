@@ -541,6 +541,9 @@ Currently truncates line if longer than window body width."
 There aren't many changes needed to create a version for Evil marks (created with `m` in normal state). Only formatting really changes from the above `selectrum-marks`.
 
 ```elisp
+(defface selectrum-marks-highlight '((t :inherit highlight))
+  "Face used to highlight the position of the mark in `selectrum-marks'."
+  :group 'selectrum)
 (defvar evil-markers-alist)
 (defun selectrum-evil-marks ()
   "Jump to a marker in `evil-marker-alist', signified by a highlighted \"|\".
@@ -564,7 +567,7 @@ Currently truncates line if longer than window body width."
                          for highlighted-candidate = (concat (substring line-string 0 str-pos)
                                                              (propertize
                                                               "|"
-                                                              'face selectrum-marks-highlight-face)
+                                                              'face 'selectrum-marks-highlight)
                                                              (substring line-string str-pos))
                          ;; Final formatting.
                          collect  char-key              into char-keys
