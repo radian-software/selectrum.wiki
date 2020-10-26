@@ -94,7 +94,19 @@ By default, Projectile uses Ido. To use `completing-read` instead, do
 
 ```elisp
 ;; workaround bug#44080, see #169
-(setq mini-frame-resize nil)
+(define-advice fit-frame-to-buffer (:around (f &rest args) dont-skip-ws-for-mini-frame)
+  (cl-letf* ((orig (symbol-function #'window-text-pixel-size))
+             ((symbol-function #'window-text-pixel-size)
+              (lambda (win from to &rest args)
+                (apply orig
+                       (append (list win from 
+                                     (if (and (window-minibuffer-p win)
+                                              (frame-root-window-p win)
+                                              (eq t to))
+                                         nil
+                                       to))
+                               args)))))
+    (apply f args)))
 (setf (alist-get
        'height mini-frame-show-parameters)
       (1+ selectrum-num-candidates-displayed))
