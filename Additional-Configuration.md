@@ -107,6 +107,8 @@ By default, Projectile uses Ido. To use `completing-read` instead, do
                                        to))
                                args)))))
     (apply f args)))
+
+;; After configuring `mini-frame-show-parameters` adjust the height according to number of candidates 
 (setf (alist-get
        'height mini-frame-show-parameters)
       (1+ selectrum-num-candidates-displayed))
