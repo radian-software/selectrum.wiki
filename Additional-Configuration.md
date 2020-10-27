@@ -93,7 +93,7 @@ By default, Projectile uses Ido. To use `completing-read` instead, do
 ## Display minibuffer in a child frame with [mini-frame](https://github.com/muffinmad/emacs-mini-frame)
 
 ```elisp
-;; workaround bug#44080, see #169
+;; workaround bug#44080, should be fixed in version 27.2 and above, see #169
 (define-advice fit-frame-to-buffer (:around (f &rest args) dont-skip-ws-for-mini-frame)
   (cl-letf* ((orig (symbol-function #'window-text-pixel-size))
              ((symbol-function #'window-text-pixel-size)
