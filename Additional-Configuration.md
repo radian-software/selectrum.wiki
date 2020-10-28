@@ -64,12 +64,16 @@ The built-in `file-name-shadow-mode` works with selectrum out of the box. For ex
 (setq selectrum-refine-candidates-function #'orderless-filter)
 (setq selectrum-highlight-candidates-function #'orderless-highlight-matches)
 ;; orderless isn't well suited for initial gathering of candidates by completion in region so you might want to add an advice
-;; to user other completion-styles.
+;; to user other completion-styles so your initial candidate set is more accurate.
 (advice-add #'completion--category-override :filter-return
             (defun completion-in-region-style-setup+ (res)
+              "Fallback to default style for any region completions."
               (or res
+                  ;; For initial computation orderless isn't well suited.
                   (and completion-in-region-mode-predicate
-                       ;; This just gets the default, set any styles you want here.
+                       (not selectrum-active-p)
+                       (equal '(orderless) completion-styles)
+                       ;; this uses the default, set any styles you want here
                        (eval
                         (car (get 'completion-styles 'standard-value)))))))
 ```
