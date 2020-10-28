@@ -69,13 +69,11 @@ The built-in `file-name-shadow-mode` works with selectrum out of the box. For ex
             (defun completion-in-region-style-setup+ (res)
               "Fallback to default style for any region completions."
               (or res
-                  ;; For initial computation orderless isn't well suited.
+                  ;; Don't use orderless for initial candidate gathering.
                   (and completion-in-region-mode-predicate
-                       (not selectrum-active-p)
+                       (not (minibufferp))
                        (equal '(orderless) completion-styles)
-                       ;; this uses the default, set any styles you want here
-                       (eval
-                        (car (get 'completion-styles 'standard-value)))))))
+                       '(basic partial-completion emacs22)))))
 ```
 
 ## Correcting spelling errors with [flyspell-correct](https://github.com/d12frosted/flyspell-correct)
