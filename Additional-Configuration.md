@@ -63,11 +63,11 @@ The built-in `file-name-shadow-mode` works with selectrum out of the box. For ex
 ```elisp
 (setq selectrum-refine-candidates-function #'orderless-filter)
 (setq selectrum-highlight-candidates-function #'orderless-highlight-matches)
-;; orderless isn't well suited for initial gathering of candidates by completion in region so you might want to add an advice
-;; to user other completion-styles so your initial candidate set is more accurate.
+;; orderless isn't well suited for initial gathering of candidates by completion in region 
+;; so you might want to add an advice to use other completion-styles to get a more accurate initial candidate set
 (advice-add #'completion--category-override :filter-return
             (defun completion-in-region-style-setup+ (res)
-              "Fallback to default style for any region completions."
+              "Fallback to default styles for region completions with orderless."
               (or res
                   ;; Don't use orderless for initial candidate gathering.
                   (and completion-in-region-mode-predicate
