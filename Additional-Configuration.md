@@ -66,15 +66,13 @@ The built-in `file-name-shadow-mode` works with selectrum out of the box. For ex
 ;; orderless isn't well suited for completion in region so you might want to add an advice
 ;; to user other completion-styles. Ideally Emacs would provide a `region' category so one could
 ;; configure this via `completion-category-overrides'
-(advice-add #'selectrum-completion-in-region :around
-            (defun selectrum-in-region-no-orderless+ (f &rest args)
-              (let ((completion-styles
-                     (if (memq 'orderless completion-styles)
-                         (or (remq 'orderless completion-styles)
-                             (eval
-                              (car (get 'completion-styles 'standard-value))))
-                       completion-styles)))
-                (apply f args))))
+(advice-add #'completion--category-override :filter-return
+            (defun completion-in-region-style-setup+ (res)
+              (or res
+                  (and completion-in-region-mode-predicate
+                       ;; This just gets the default, set any styles you want here.
+                       (eval
+                        (car (get 'completion-styles 'standard-value)))))))
 ```
 
 ## Correcting spelling errors with [flyspell-correct](https://github.com/d12frosted/flyspell-correct)
