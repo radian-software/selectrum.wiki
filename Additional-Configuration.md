@@ -63,9 +63,8 @@ The built-in `file-name-shadow-mode` works with selectrum out of the box. For ex
 ```elisp
 (setq selectrum-refine-candidates-function #'orderless-filter)
 (setq selectrum-highlight-candidates-function #'orderless-highlight-matches)
-;; orderless isn't well suited for completion in region so you might want to add an advice
-;; to user other completion-styles. Ideally Emacs would provide a `region' category so one could
-;; configure this via `completion-category-overrides'
+;; orderless isn't well suited for initial gathering of candidates by completion in region so you might want to add an advice
+;; to user other completion-styles.
 (advice-add #'completion--category-override :filter-return
             (defun completion-in-region-style-setup+ (res)
               (or res
