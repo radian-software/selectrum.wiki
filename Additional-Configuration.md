@@ -65,14 +65,13 @@ The built-in `file-name-shadow-mode` works with selectrum out of the box. For ex
 (setq selectrum-highlight-candidates-function #'orderless-highlight-matches)
 ;; orderless isn't well suited for completion in region so you might want to add an advice
 ;; to user other completion-styles there
-(advice-add 'selectrum-completion-in-region :around
+(advice-add #'selectrum-completion-in-region :around
             (defun selectrum-in-region-no-orderless+ (f &rest args)
               (let ((completion-styles
                      (if (memq 'orderless completion-styles)
-                         (eval
-                          ;; To get the initial candidate list use the default
-                          ;; styles which will filter the list according to
-                          (car (get 'completion-styles 'standard-value)))
+                         (or (remq 'orderless completion-styles)
+                             (eval
+                              (car (get 'completion-styles 'standard-value))))
                        completion-styles)))
                 (apply f args))))
 ```
