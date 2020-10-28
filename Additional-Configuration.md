@@ -63,6 +63,16 @@ The built-in `file-name-shadow-mode` works with selectrum out of the box. For ex
 ```elisp
 (setq selectrum-refine-candidates-function #'orderless-filter)
 (setq selectrum-highlight-candidates-function #'orderless-highlight-matches)
+;; orderless isn't well suited for completion in region so you might want to add an advice
+;; to user other completion-styles there
+(advice-add #'selectrum-completion-in-region :around
+            (defun selectrum-in-region-no-orderless+ (f &rest args)
+              (let ((completion-styles
+                     (eval
+                      ;; To get the initial candidate list use the default
+                      ;; styles which will filter the list according to
+                      (car (get 'completion-styles 'standard-value)))))
+                (apply f args))))
 ```
 
 ## Correcting spelling errors with [flyspell-correct](https://github.com/d12frosted/flyspell-correct)
