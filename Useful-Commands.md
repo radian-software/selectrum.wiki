@@ -10,6 +10,7 @@ When creating commands based on Selectrum, try to think about whether they actua
 - [Fonts](#fonts)
     - [Setting Font](#setting-font)
 - [Kill Ring](#kill-ring)
+    - [yank-ring-menu](#yank-ring-menu)
     - [my-yank-pop](#my-yank-pop)
     - [yank-pop+](#yank-pop)
 - [Isearch](#isearch)
