@@ -1122,6 +1122,9 @@ The command `selectrum-info` has you select a top-level node, like `"emacs"` or 
 (declare-function info-initialize "info")
 (declare-function cl-mapcar "cl-lib")
 
+(defvar selectrum-info-history nil
+  "Completion history for `selectrum-info' and derived commands.")
+
 (defcustom selectrum-info-default-other-window t
   "Whether `selectrum-info' (and derived commands) should display
 the Info buffer in the other window by default. Use a prefix argument to
@@ -1205,11 +1208,14 @@ do the opposite."
                            `(metadata
                              (annotation-function
                               . ,(lambda (cand)
-                                   (cdr (assoc cand name-desc-pairs)))))
+                                   (cdr (assoc cand name-desc-pairs))))
+                             (display-sort-function . identity)
+                             (cycle-sort-function . identity))
                          (complete-with-action action
                                                name-desc-pairs
                                                input
-                                               predicate))))))))))))
+                                               predicate)))))))
+         nil t nil 'selectrum-info-history)))))
 
 ;;;###autoload
 (defun selectrum-info (other-window-opposite-p &optional top-node)
