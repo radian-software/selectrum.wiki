@@ -303,80 +303,85 @@ See also [Using swiper in an org buffer](#using-swiper-in-an-org-buffer).
 Except for formatting the headings, this command is very similar to the above `selectrum-swiper`. It is functionally similar to `counsel-outline`. The current heading is the default candidate.
 
 ```elisp
-(defvar selectrum-outline-history nil "History of chosen headings for `selectrum-outline'.")
 (autoload 'selectrum-read "selectrum")
+((defvar selectrum-outline-history nil
+  "History of chosen headings for `selectrum-outline'.")
+
+(defcustom selectrum-outline-formats
+  ;; Groups: (1) level determinant, (2) heading text.
+  ;; The top level is 0, for a zero-length determinant.
+  '((emacs-lisp-mode
+     . "^;;;\\(?1:;*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
+    (markdown-mode
+     . "^#\\(?1:#*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
+    (outline-mode
+     . "^\\*\\(?1:\\**\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
+    ;; For Org, see also `org-goto'.
+    (org-mode
+     . "^\\*\\(?1:\\**\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
+    (python-mode
+     . "^##\\(?1:\\**\\|#*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'"))
+  "An alist of regexps to use for identifying outline headings, one for each major mode.
+
+The `car' of an item in the list should be a symbol of the major mode.
+The `cdr' should be a regular expression with two required match groups:
+1. Match group 1, whose length determines the outline level of that heading.
+   For best formatting, the top level should be level 0 for zero length.
+2. Match group 2, which is the actual heading text.
+
+A heading is assumed to be on only one line. "
+  :group 'selectrum
+  :type '(alist
+          :key-type (symbol :tag "Major mode symbol")
+          :value-type (string :tag "Regexp")))
+
+;;;###autoload
 (defun selectrum-outline ()
   "Jump to a heading.  Regexps are pre-defined.  Obeys narrowing."
   (interactive)
-  (let ((selectrum-should-sort-p nil)) ; Headings should stay in order of appearance.
-    (let* ((heading-regexp
-            (cl-case major-mode
-              ;; Groups: (1) level determinant, (2) heading text.
-              ;; The top level is 0, for a zero-length determinant.
-              (emacs-lisp-mode
-               "^;;;\\(?1:;*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
-              (markdown-mode
-               "^#\\(?1:#*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
-              ((outline-mode org-mode)  ; See also `org-goto', which is specific to Org mode.
-               "^\\*\\(?1:\\**\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
-              (python-mode
-               "^##\\(?1:\\**\\|#*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
-              (t
-               (user-error "selectrum-outline: No headings defined for %s."
-                           major-mode))))
+  ;; Signal a `user-error' if we don't have a regexp for this major mode.
+  (if-let ((heading-regexp (alist-get major-mode selectrum-outline-formats)))
+      (let ((selectrum-should-sort-p nil) ; Headings should stay in order of appearance.
+            ;; Get the basic information of each heading in the accessible
+            ;; portion of the buffer.
+            (buffer-lines (split-string (buffer-string) "\n"))
+            (line-number 1)
+            (line-number-format)
 
-           ;; Get the basic information of each heading in the accessible
-           ;; portion of the buffer.
-           (buffer-contents (split-string (buffer-string) "\n"))
-           (number-of-lines (length buffer-contents))
+            ;; Finding the default heading
+            (default-heading)
+            (prev-formatted-heading)
+            (current-line-number (line-number-at-pos (point)))
 
-           ;; Get the basic heading information from the text lines in the
-           ;; buffer.
-           ;;
-           ;; TODO: Getting the heading information, formatting the headings and
-           ;;       finding the default candidate can all be done inside the
-           ;;       same the loop, but so far I find that a lot less readable.
-           (headings
-            (cl-loop for text-line in buffer-contents
-                     for line-num from 1 to number-of-lines
-                     ;; Only get the heading lines.
-                     when (string-match heading-regexp text-line)
-                     ;; Heading text, Outline level, Line number
-                     collect (list (match-string-no-properties 2 text-line)
-                                   (length (match-string-no-properties 1 text-line))
-                                   line-num)))
+            ;; Keeping track of the tree.
+            (backwards-prefix-list)
+            (prev-heading-text "")
+            (prev-heading-level)
 
-           ;; Create the prefix headings ("H1", "H1/h2", etc.) and get the
-           ;; default candidate, as in `(default . formatted-headings)'.
-           ;; We do this in the same step to avoid having to iterate through
-           ;; the list more than once.
-           (default-and-formatted-headings
-             (cl-loop
-              ;; Get current line, used to find closest heading.
-              ;; We're not moving point, so `save-excursion' isn't needed
-              ;; anywhere.
-              with current-line-number = (line-number-at-pos (point))
-              with number-format = (format "L%%0%dd: "
-                                           (length (number-to-string number-of-lines)))
+            ;; Backwards result of the `dolist'. Will `nreverse'.
+            (formatted-headings))
 
-              ;; Find the current heading by locating the first heading after
-              ;; point.  The current heading (in the buffer), chosen as the
-              ;; default candidate, is therefore the previous heading (in the
-              ;; list) after we pass point.
-              with default-heading = ""
-              with default-not-found = t
-              with prev-formatted-heading = ""
+        (setq line-number-format
+              (concat "L%0"
+                      (number-to-string
+                       (length (number-to-string (length buffer-lines))))
+                      "d: "))
 
-              ;; Variables for keeping track of heading "path".
-              with backwards-prefix-list = ()
-              with prev-heading-level = (cadar headings) ; Get the first level.
-              for prev-heading-text  = nil then heading-text
+        (save-match-data
+          (dolist (text-line buffer-lines)
+            (when (string-match heading-regexp text-line)
+              (let ((heading-text (match-string-no-properties 2 text-line))
+                    (heading-level
+                     (length (match-string-no-properties 1 text-line)))
+                    (formatted-heading))
 
-              for (heading-text heading-level line-num) in headings
+                ;; Want to make sure this has a correct value.
+                (when (null prev-heading-level)
+                  (setq prev-heading-level heading-level))
 
-              ;; Decide whether to update the prefix list and the previous
-              ;; heading level.
-              do (cond
+                ;; Decide whether to update the prefix list and the previous
+                ;; heading level.
+                (cond
                   ;; If we've moved to a greater level (further down the tree),
                   ;; add the previous heading to the heading prefix list so
                   ;; that we can prepend it to the current heading when
@@ -384,65 +389,60 @@ Except for formatting the headings, this command is very similar to the above `s
                   ((> heading-level prev-heading-level)
                    (setq backwards-prefix-list (cons prev-heading-text
                                                      backwards-prefix-list)
-                         prev-heading-level heading-level))
+                         prev-heading-level heading-level
+                         prev-heading-text heading-text))
                   ;; Otherwise, if we've moved to a lower level (higher up the
                   ;; tree), and need to remove the most recently added prefix
                   ;; from the list (i.e., go from '(c b a) back to '(b a)).
                   ((< heading-level prev-heading-level)
                    (setq backwards-prefix-list (last backwards-prefix-list
                                                      heading-level)
-                         prev-heading-level heading-level))
+                         prev-heading-level heading-level
+                         prev-heading-text heading-text))
                   ;; Otherwise, do nothing.
                   (t nil))
 
-              ;; Create heading of form "L#: a/b/c" as:
-              ;; - having a text property holding the line number
-              ;; - prepended with a formatted line number,
-              ;;   with the face `completions-annotations'.
-              for formatted-heading = (propertize
-                                       (concat
-                                        (string-join
-                                         (reverse backwards-prefix-list)
-                                         "/")
-                                        (and backwards-prefix-list "/")
-                                        heading-text)
-                                       'line-number line-num
-                                       'selectrum-candidate-display-prefix
-                                       (propertize
-                                        (format number-format line-num)
-                                        'face 'completions-annotations))
-              collect formatted-heading into formatted-headings
+                ;; Create heading of form "L#: a/b/c" as:
+                ;; - having a text property holding the line number
+                ;; - prepended with a formatted line number,
+                ;;   with the face `completions-annotations'.
+                (setq formatted-heading
+                      (propertize
+                       (concat (string-join (reverse backwards-prefix-list) "/")
+                               (and backwards-prefix-list "/")
+                               heading-text)
+                       'line-number line-number
+                       'selectrum-candidate-display-prefix
+                       (propertize
+                        (format line-number-format line-number)
+                        'face 'completions-annotations)))
+                (push formatted-heading formatted-headings)
 
-              ;; Decide whether the previous heading was the default.
-              do (when default-not-found
-                   (if (> (- line-num current-line-number) 0)
-                       (setq default-heading prev-formatted-heading
-                             default-not-found nil)
-                     (setq prev-formatted-heading formatted-heading)))
+                ;; Decide whether the previous heading was the default.
+                (when (null default-heading)
+                  (if (> (- line-number current-line-number) 0)
+                      (setq default-heading prev-formatted-heading)
+                    (setq prev-formatted-heading formatted-heading)))))
+            ;; Increment line number when moving to next.
+            (cl-incf line-number)))
 
-              finally return (cons default-heading
-                                   formatted-headings)))
-           (default-candidate  (car default-and-formatted-headings))
-           (formatted-headings (cdr default-and-formatted-headings))
-
-           ;; Get the desired heading.
-           (chosen-heading (selectrum-read "Jump to heading: "
-                                           formatted-headings
-                                           :default-candidate default-candidate
-                                           :history 'selectrum-outline-history
-                                           :require-match t
-                                           :no-move-default-candidate t))
-           (chosen-line-number
-            (get-text-property 0 'line-number chosen-heading))
-           ;; Get the current line number to determine the travel distance.
-           (current-line-number (line-number-at-pos (point))))
-
-      ;; Push mark, in case we want to return to current location.
-      (push-mark (point) t)
-
-      ;; Go to the chosen line, and then the beginning of that line.
-      (forward-line (- chosen-line-number current-line-number))
-      (beginning-of-line-text 1))))
+        ;; Now that candidates formatted, select from candidates.
+        (let ((chosen-heading
+               (selectrum-read "Jump to heading: "
+                               (nreverse formatted-headings)
+                               :default-candidate default-heading
+                               :history 'selectrum-outline-history
+                               :require-match t
+                               :no-move-default-candidate t)))
+          ;; Push mark, in case we want to return to current location.  This
+          ;; needs to happen /after/ the user has made it clear that they want
+          ;; to go somewhere.
+          (push-mark (point) t)
+          ;; Move to beginning of chosen line.
+          (forward-line (- (get-text-property 0 'line-number chosen-heading)
+                           current-line-number))
+          (beginning-of-line-text 1)))
+    (user-error "selectrum-outline: No headings defined for %s." major-mode)))
 ```
 
 # Keyboard Macros
