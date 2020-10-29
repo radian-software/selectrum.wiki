@@ -68,6 +68,7 @@ a few:
           (associated-data (cdr (assoc chosen-candidate my-pairs))))
      ...)
    ```
+
 3. Format the candidate to include the extra information.
 
    In the case of jumping to matching lines, this might mean prepending the line
@@ -86,29 +87,38 @@ a few:
 Completion meta-data provides Emacs with extra information about the candidates,
 such as their annotations or how they should be sorted. 
 
-Selectrum sometimes has its own internal way of expressing the same ideas as
-completion metadata, and these ways are often simpler, but using completion
-metadata should work with all other completion interfaces (such as [Helm][helm],
-[Ivy][ivy], [Icomplete][icomplete], and [the default completion
-UI][default-completion]).
+For some features, Selectrum has its own internal way of expressing the same
+information that is described by completion metadata, and these ways are often
+simpler, but using completion metadata *should* work with all completion
+interfaces (such as [Helm][helm], [Ivy][ivy], [Icomplete][icomplete], and [the
+default completion UI][default-completion]). When writing your commands to use
+metadata instead of package-specific features, all Emacs users can benefit from
+your work.
 
-When creating a completion table with metadata, the function
-`complete-with-action` can be very useful.
+The function `complete-with-action` can be used to simplify writing your own
+completion tables (see examples below).
 
 See the Emacs Lisp reference manual on [Programmed
 Completion](https://www.gnu.org/software/emacs/manual/html_node/elisp/Programmed-Completion.html)
 for more information.
 
 ## Annotating Candidates
-An annotation is extra information related to a candidate, such as what you
-might see when completing Elisp functions names with the command
-`completion-at-point`. They are not part of the candidate itself, only displayed
-next to it. 
+An annotation is text displayed next to a candidate. An annotation is not part
+of its respective candidate, and does not affect the return value of completion
+functions like `completing-read`. For example, Selectrum shows a function's
+documentation string when completing function names with
+`completion-at-point`. You can see this by doing the following:
 
-In Emacs's default completion UI, annotations are shown
-next to the candidate in the `*Completetions*` buffer. In Selectrum, they are
-shown to the right of the candidate in the minibuffer (in the case of
-`completion-in-region`, at the right margin) on the same line.
+1. Call `eval-expression` (`M-:`) so that you can type a Lisp expression.
+2. Type `(complet`. This makes it unambiguous that we are typing a function name.
+3. Call `completion-at-point` (`M-TAB` or `C-M-i`) to complete the function name.
+4. You will see that Selectrum annotates the candidates by displaying their
+   respective documentation string at the right margin.
+
+In Emacs's default completion UI, annotations are shown next to the candidate in
+the `*Completetions*` buffer. In Selectrum, they are shown to the right of the
+candidate in the minibuffer (or in the case of commands that use
+`completion-in-region`, at the right margin) on the same line as the candidate.
 
 When using Selectrum-specific features, we have 2 main options:
 - To tell Selectrum to display the annotation just after the candidate,
@@ -116,10 +126,9 @@ When using Selectrum-specific features, we have 2 main options:
   `selectrum-candidate-display-suffix`.
 - To tell Selectrum to display some text at the right margin, propertize your
   candidate with the text property `selectrum-candidate-display-right-margin`.
-  
 
-See Selectrum's README.md for more information about these and the other text
-properties Selectrum uses.
+See Selectrum's README.md for more information about these and other text
+properties that Selectrum uses.
 
 ```elisp
 (completing-read
@@ -158,7 +167,7 @@ candidate. There are two main consequences of this approach:
               (when (string= str "longest")
                 " <- This is the longest."))))
      (complete-with-action action
-                           '("longest" "longer" "short")
+                           '("longest" "short" "longer")
                            input
                            predicate))))
 ```
@@ -173,14 +182,15 @@ parameter of `selectrum-read`.
 In a custom Selectrum command, you can disable the sorting of candidates
 (independent of whether the default candidate will be moved) by wrapping your
 completing code in a `let` expression and setting `selectrum-should-sort-p` to
-`nil`.
+`nil`. By default, Selectrum sorts candidates by length, displaying shorter
+candidates at the top of the list.
 
 ```elisp
 (let ((selectrum-should-sort-p nil))
   (completing-read "Not sorted by length: "
-                   '("longest" "longer" "short")))
+                   '("longest" "short" "longer")))
 ```
-    
+
 A more general method of controlling sorting (which should work everywhere) is
 to set the `display-sort-function` property in your candidates' completion
 metadata. This property is a function that takes a list of candidates, and
@@ -195,7 +205,7 @@ sorting, because it will return the list it receives.
        `(metadata
          (display-sort-function . identity))
      (complete-with-action action
-                           '("longest" "longer" "short")
+                           '("longest" "short" "longer")
                            input
                            predicate))))
 ```
