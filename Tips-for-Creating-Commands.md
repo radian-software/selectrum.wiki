@@ -28,8 +28,7 @@ a few:
    `completing-read` tends to remove text properties when
    completing. `selectrum-read` does not have that limitation, but by using it,
    your command is no longer compatible with other completion frameworks, such
-   as
-   [Icomplete](https://www.gnu.org/software/emacs/manual/html_node/emacs/Icomplete.html).
+   as [Icomplete][icomplete].
 
    This situation might improve in the future in Emacs 28, using the new
    [`minibuffer-allow-text-properties`](https://git.savannah.gnu.org/cgit/emacs.git/commit/?id=14486c44885ffe4532118676aaa6e3783a0417bb).
@@ -89,14 +88,12 @@ such as their annotations or how they should be sorted.
 
 Selectrum sometimes has its own internal way of expressing the same ideas as
 completion metadata, and these ways are often simpler, but using completion
-metadata should work with all other completion interfaces (such as
-[Helm](https://github.com/emacs-helm/helm),
-[Ivy](https://github.com/abo-abo/swiper),
-[Icomplete](https://www.gnu.org/software/emacs/manual/html_node/emacs/Icomplete.html),
-and [the default completion
-UI](https://www.gnu.org/software/emacs/manual/html_node/emacs/Completion.html)). When
-creating a completion table with metadata, the function `complete-with-action`
-can be very useful.
+metadata should work with all other completion interfaces (such as [Helm][helm],
+[Ivy][ivy], [Icomplete][icomplete], and [the default completion
+UI][default-completion]).
+
+When creating a completion table with metadata, the function
+`complete-with-action` can be very useful.
 
 See the Emacs Lisp reference manual on [Programmed
 Completion](https://www.gnu.org/software/emacs/manual/html_node/elisp/Programmed-Completion.html)
@@ -202,3 +199,8 @@ sorting, because it will return the list it receives.
                            input
                            predicate))))
 ```
+
+[helm]: https://github.com/emacs-helm/helm
+[ivy]: https://github.com/abo-abo/swiper
+[icomplete]: https://www.gnu.org/software/emacs/manual/html_node/emacs/Icomplete.html
+[default-completion]: https://www.gnu.org/software/emacs/manual/html_node/emacs/Completion.html
