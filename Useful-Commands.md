@@ -345,17 +345,16 @@ A heading is assumed to be on only one line. "
             ;; Get the basic information of each heading in the accessible
             ;; portion of the buffer.
             (buffer-lines (split-string (buffer-string) "\n"))
-            (line-number 1)
+            (line-number 0)
             (line-number-format)
 
             ;; Finding the default heading
             (default-heading)
-            (prev-formatted-heading)
             (current-line-number (line-number-at-pos (point)))
 
             ;; Keeping track of the tree.
             (backwards-prefix-list)
-            (prev-heading-text "")
+            (prev-heading-text)
             (prev-heading-level)
 
             ;; Backwards result of the `dolist'. Will `nreverse'.
@@ -369,6 +368,8 @@ A heading is assumed to be on only one line. "
 
         (save-match-data
           (dolist (text-line buffer-lines)
+            ;; Increment line number when moving to next.
+            (cl-incf line-number)
             (when (string-match heading-regexp text-line)
               (let ((heading-text (match-string-no-properties 2 text-line))
                     (heading-level
@@ -389,25 +390,32 @@ A heading is assumed to be on only one line. "
                   ((> heading-level prev-heading-level)
                    (setq backwards-prefix-list (cons prev-heading-text
                                                      backwards-prefix-list)
-                         prev-heading-level heading-level
-                         prev-heading-text heading-text))
+                         prev-heading-level heading-level))
                   ;; Otherwise, if we've moved to a lower level (higher up the
                   ;; tree), and need to remove the most recently added prefix
                   ;; from the list (i.e., go from '(c b a) back to '(b a)).
                   ((< heading-level prev-heading-level)
                    (setq backwards-prefix-list (last backwards-prefix-list
                                                      heading-level)
-                         prev-heading-level heading-level
-                         prev-heading-text heading-text))
+                         prev-heading-level heading-level))
                   ;; Otherwise, do nothing.
                   (t nil))
 
+                ;; Regardless of what happens, update the previous heading text.
+                (setq prev-heading-text heading-text)
+
+                ;; Decide whether the previous formatted heading was the
+                ;; default.
+                (when (and (null default-heading)
+                           (> (- line-number current-line-number) 0))
+                  (setq default-heading (car formatted-headings)))
+
+                ;; Finally, add to list of formatted headings.
                 ;; Create heading of form "L#: a/b/c" as:
                 ;; - having a text property holding the line number
                 ;; - prepended with a formatted line number,
                 ;;   with the face `completions-annotations'.
-                (setq formatted-heading
-                      (propertize
+                (push (propertize
                        (concat (string-join (reverse backwards-prefix-list) "/")
                                (and backwards-prefix-list "/")
                                heading-text)
@@ -415,16 +423,8 @@ A heading is assumed to be on only one line. "
                        'selectrum-candidate-display-prefix
                        (propertize
                         (format line-number-format line-number)
-                        'face 'completions-annotations)))
-                (push formatted-heading formatted-headings)
-
-                ;; Decide whether the previous heading was the default.
-                (when (null default-heading)
-                  (if (> (- line-number current-line-number) 0)
-                      (setq default-heading prev-formatted-heading)
-                    (setq prev-formatted-heading formatted-heading)))))
-            ;; Increment line number when moving to next.
-            (cl-incf line-number)))
+                        'face 'completions-annotations))
+                      formatted-headings)))))
 
         ;; Now that candidates formatted, select from candidates.
         (let ((chosen-heading
