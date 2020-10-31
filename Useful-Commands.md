@@ -452,16 +452,10 @@ The formatting of macros is a bit different in different Emacs versions. In Emac
 it looks like mouse clicks are silently removed from the formatting.
 
 ```elisp
-(defvar kmacro-ring)
-(defvar kmacro-counter)
-(defvar kmacro-counter-format)
-(declare-function kmacro-call-macro "kmacro")
-
-;;;###autoload
 (defun selectrum-kmacro (arg)
-  "Run a chosen keyboard macro.  With prefix ARG, run the macro that many times.
+  "Run a chosen keyboard macro.  With a prefix argument, run the macro that many times.
 
-Macros containing mouse clicks can't be displayed properly.  To keep things simple,
+Macros containing mouse clicks can't be displayed properly. To keep things simple,
 macros with an empty display string (e.g., ones made entirely of mouse clicks)
 are not shown."
   (interactive "p")
@@ -486,8 +480,6 @@ are not shown."
                                       (error "Warning: Cannot display macros containing mouse clicks"))
                                     'selectrum-candidate-display-prefix
                                     (when (consp kmacro)
-                                      (print kmacro)
-                                      (print (cadr kmacro))
                                       (concat (number-to-string (cadr kmacro))
                                               "," (caddr kmacro) ": "))))
                       all-kmacros))
@@ -498,9 +490,8 @@ are not shown."
                                                   formatted-kmacros)))
              ;; The index corresponding to the chosen kmacro.
              (chosen-kmacro-number (alist-get
-                                    (completing-read "Select kmacro: " numbered-kmacros nil t)
-                                    numbered-kmacros
-                                    nil nil #'string=)))
+                                    (completing-read "Select kmacro: " numbered-kmacros)
+                                    numbered-kmacros)))
         (if (= chosen-kmacro-number 0)
             ;; If 0, just run the current (last) macro.
             (kmacro-call-macro (or arg 1) t nil)
