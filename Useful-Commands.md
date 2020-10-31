@@ -452,10 +452,16 @@ The formatting of macros is a bit different in different Emacs versions. In Emac
 it looks like mouse clicks are silently removed from the formatting.
 
 ```elisp
-(defun selectrum-kmacro (arg)
-  "Run a chosen keyboard macro.  With a prefix argument, run the macro that many times.
+(defvar kmacro-ring)
+(defvar kmacro-counter)
+(defvar kmacro-counter-format)
+(declare-function kmacro-call-macro "kmacro")
 
-Macros containing mouse clicks can't be displayed properly. To keep things simple,
+;;;###autoload
+(defun selectrum-kmacro (arg)
+  "Run a chosen keyboard macro.  With prefix ARG, run the macro that many times.
+
+Macros containing mouse clicks can't be displayed properly.  To keep things simple,
 macros with an empty display string (e.g., ones made entirely of mouse clicks)
 are not shown."
   (interactive "p")
@@ -490,8 +496,9 @@ are not shown."
                                                   formatted-kmacros)))
              ;; The index corresponding to the chosen kmacro.
              (chosen-kmacro-number (alist-get
-                                    (completing-read "Select kmacro: " numbered-kmacros)
-                                    numbered-kmacros)))
+                                    (completing-read "Select kmacro: " numbered-kmacros nil t)
+                                    numbered-kmacros
+                                    nil nil #'string=)))
         (if (= chosen-kmacro-number 0)
             ;; If 0, just run the current (last) macro.
             (kmacro-call-macro (or arg 1) t nil)
@@ -511,6 +518,7 @@ are not shown."
                           kmacro-counter
                           kmacro-counter-format))))))
     (user-error "selectrum-kmacro: No keyboard macros defined.")))
+
 ```
 # Markers
 # The Mark Ring
