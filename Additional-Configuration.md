@@ -77,6 +77,58 @@ The built-in `file-name-shadow-mode` works with selectrum out of the box. For ex
                        '(basic partial-completion emacs22)))))
 ```
 
+## Minibuffer-actions with [embark](https://github.com/oantolin/embark/)
+
+You should bind embark commands like `embark-act`, `embark-act-noexit` and
+`embark-export` in `minibuffer-local-map` (as embark commands are not selectrum
+specific). For available commands and other embark configurations see the embark
+documentation and its wiki.
+
+```elisp
+(add-hook 'embark-target-finders 'selectrum-get-current-candidate)
+          
+(add-hook 'embark-candidate-collectors
+          (defun embark-selectrum-candidates+ ()
+            (when selectrum-active-p
+              (selectrum-get-current-candidates
+               ;; Pass relative file names for dired.
+               minibuffer-completing-file-name))))
+
+;; No unnecessary computation delay after injection.
+(add-hook 'embark-setup-hook 'selectrum-set-selected-candidate)
+
+(add-hook 'embark-input-getters
+          (defun embark-selectrum-input-getter+ ()
+            (when selectrum-active-p
+              (let ((input (selectrum-get-current-input)))
+                (if minibuffer-completing-file-name
+                    ;; Only get the input used for matching.
+                    (file-name-nondirectory input)
+                  input)))))
+                  
+;; The following is not selectrum specific but included here for convenience.
+;; If you don't want to use which-key as a key prompter skip the following code.
+
+(setq embark-action-indicator
+      (defun embark-which-key-setup+ ()
+        (let ((help-char nil)
+              (which-key-show-transient-maps t)
+              (which-key-replacement-alist
+               (cons '(("^[0-9-]\\|kp-[0-9]\\|kp-subtract\\|C-u$" . nil) . ignore)
+                     which-key-replacement-alist)))
+          (setq-local which-key-show-prefix nil)
+          (setq-local which-key-persistent-popup t)
+          (which-key--update)))
+      embark-become-indicator embark-action-indicator)
+
+(add-hook 'embark-pre-action-hook
+          (defun embark-which-key-tear-down+ ()
+            (kill-local-variable 'which-key-persistent-popup)
+            (kill-local-variable 'which-key-show-prefix)
+            (unless which-key-persistent-popup
+              (which-key--hide-popup-ignore-command))))
+```
+
 ## Correcting spelling errors with [flyspell-correct](https://github.com/d12frosted/flyspell-correct)
 
 The default interface (`flyspell-correct-dummy`), already works with Selectrum. To ensure that you are using the default interface, you can do
