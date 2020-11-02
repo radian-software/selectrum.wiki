@@ -120,10 +120,10 @@ By default, Projectile uses Ido. To use `completing-read` instead, do
                                args)))))
     (apply f args)))
 
-;; After configuring `mini-frame-show-parameters` adjust the height according to number of candidates 
-(setf (alist-get
-       'height mini-frame-show-parameters)
-      (1+ selectrum-num-candidates-displayed))
+;; If you are using Gnome there are issues with dynamic resize set by `mini-frame-resize`:
+;; https://github.com/muffinmad/emacs-mini-frame/commit/bac8ab2a1be8e1b2959f3d40ffa714cdf3c49a01
+;; The following setting will fix that:
+(setq x-gtk-resize-child-frames 'resize-mode) ; only for Gnome users
 ``` 
 
 ## Handle completion order for refs in [magit](https://github.com/magit/magit) with [prescient](https://github.com/raxod502/prescient.el)
