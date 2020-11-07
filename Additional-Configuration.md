@@ -201,3 +201,33 @@ SLIME is old enough that it doesn't obey the `completion-in-region-function` API
              (defun my--slime-completion-in-region (_ completions start end)
                (completion-in-region start end completions)))
 ```
+
+## Improve the completion of `multi-occur`.
+
+`multi-occur` reads a list of buffers to search in. Unfortunately the default Emacs implementation does not interact well with selectrum, since it does not use `completing-read-multiple`. Instead it reads each buffer separately.
+
+By overwriting the default `multi-occur`, this issue can be fixed:
+
+```elisp
+(defun multi-occur (bufs regexp &optional nlines)
+  (interactive (cons
+                (mapcar #'get-buffer
+                        (completing-read-multiple "Buffer: "
+                                                  #'internal-complete-buffer))
+                (occur-read-primary-args)))
+  (occur-1 regexp nlines bufs))
+```
+
+Alternatively, if you are hesitant in overwriting Emacs functions, you can define your own function and use it instead of `multi-occur`.
+
+``` elisp
+(defun my-multi-occur (bufs regexp &optional nlines)
+  (interactive (cons
+                (mapcar #'get-buffer
+                        (completing-read-multiple "Buffer: "
+                                                  #'internal-complete-buffer))
+                (occur-read-primary-args)))
+  (multi-occur regexp nlines bufs))
+```
+
+See also https://github.com/raxod502/selectrum/issues/226
