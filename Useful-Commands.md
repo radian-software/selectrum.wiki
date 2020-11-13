@@ -407,7 +407,7 @@ A heading is assumed to be on only one line. "
                 ;; Decide whether the previous formatted heading was the
                 ;; default.
                 (when (and (null default-heading)
-                           (> (- line-number current-line-number) 0))
+                           (> line-number current-line-number))
                   (setq default-heading (car formatted-headings)))
 
                 ;; Finally, add to list of formatted headings.
