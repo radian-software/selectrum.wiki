@@ -149,10 +149,13 @@ When `flyspell-correct` provides candidates to `completing-read`, it appends alt
 
 ## Working with projects in [projectile](https://github.com/bbatsov/projectile)
 
-By default, Projectile uses Ido. To use `completing-read` instead, do
+Since 2020-11-21 projectile auto-detects the active completion system. Therefore
+no additional configuration is necessary for selectrum. 
+
+Older versions of projectile used ido as default completion system. With such an older version, to use `completing-read` instead, do
 ```elisp
 (setq projectile-completion-system 'default)
-``` 
+```
 
 ## Display minibuffer in a child frame with [mini-frame](https://github.com/muffinmad/emacs-mini-frame)
 
