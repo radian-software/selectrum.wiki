@@ -456,6 +456,7 @@ it looks like mouse clicks are silently removed from the formatting.
 (defvar kmacro-counter)
 (defvar kmacro-counter-format)
 (declare-function kmacro-call-macro "kmacro")
+(defvar selectrum-kmacro-history nil "History for `selectrum-kmacro'.")
 
 ;;;###autoload
 (defun selectrum-kmacro (arg)
@@ -467,53 +468,64 @@ are not shown."
   (interactive "p")
   (if (or last-kbd-macro kmacro-ring)
       (let* ((selectrum-should-sort-p nil)
-             ;; The most recent macro is not on the ring,so must include it explicitly.
-             (all-kmacros (cons (if (listp last-kbd-macro)
-                                    last-kbd-macro
-                                  (list last-kbd-macro
-                                        kmacro-counter
-                                        kmacro-counter-format))
-                                kmacro-ring))
-             ;; Give the actual kmacro a number, which we use for rotating/cycling the ring.
-             ;; Mouse clicks are removed by the format function. Decided to remove resulting
-             ;; empty strings, since their meaning would be confusing.
-             (formatted-kmacros
-              (mapcar (lambda (kmacro)
-                        (propertize (condition-case nil
-                                        (format-kbd-macro (if (listp kmacro) (car kmacro) kmacro) 1)
-                                      ;; Recover from error from `edmacro-fix-menu-commands'.
-                                      ;; In Emacs 27, it looks like mouse events are silently skipped over.
-                                      (error "Warning: Cannot display macros containing mouse clicks"))
-                                    'selectrum-candidate-display-prefix
-                                    (when (consp kmacro)
-                                      (concat (number-to-string (cadr kmacro))
-                                              "," (caddr kmacro) ": "))))
-                      all-kmacros))
              (numbered-kmacros
-              (seq-remove #'null (seq-map-indexed (lambda (kmacro index)
-                                                    (unless (string-empty-p kmacro)
-                                                      (cons kmacro index)))
-                                                  formatted-kmacros)))
+              (cl-loop
+                    ;; The most recent macro is not on the ring, so it must be
+                    ;;  explicitly included.
+                    for kmacro in (cons (if (listp last-kbd-macro)
+                                            last-kbd-macro
+                                          (list last-kbd-macro
+                                                kmacro-counter
+                                                kmacro-counter-format))
+                                        kmacro-ring)
+                    ;; 1. Format the macros.  Mouse clicks are removed
+                    ;;    by the format function.
+                    ;;
+                    ;; 2. Give the macros with non-empty strings a number, which
+                    ;;    we use for rotating the ring.
+                    for index = 0 then (1+ index)
+                    for formatted-kmacro
+                    = (propertize
+                       (condition-case nil
+                           (format-kbd-macro (if (listp kmacro)
+                                                 (car kmacro)
+                                               kmacro)
+                                             1)
+                         ;; Recover from error from `edmacro-fix-menu-commands'.
+                         ;; In Emacs 27, it looks like mouse events are
+                         ;; silently skipped over.
+                         (error "Warning: Cannot display macros containing mouse clicks"))
+                       'selectrum-candidate-display-prefix
+                       (when (consp kmacro)
+                         (propertize (concat
+                                      (number-to-string (cl-second kmacro))
+                                      "," (cl-third kmacro) ": ")
+                                     'face 'completions-annotations)))
+                    unless (string-empty-p formatted-kmacro)
+                    collect (cons formatted-kmacro index)))
              ;; The index corresponding to the chosen kmacro.
-             (chosen-kmacro-number (alist-get
-                                    (completing-read "Select kmacro: " numbered-kmacros nil t)
-                                    numbered-kmacros
-                                    nil nil #'string=)))
-        (if (= chosen-kmacro-number 0)
+             (chosen-kmacro-index (alist-get
+                                   (completing-read "Select kmacro: "
+                                                    numbered-kmacros nil t
+                                                    nil 'selectrum-kmacro-history)
+                                   numbered-kmacros
+                                   nil nil #'string=)))
+        (if (= chosen-kmacro-index 0)
             ;; If 0, just run the current (last) macro.
             (kmacro-call-macro (or arg 1) t nil)
           ;; Otherwise, run a kmacro from the ring.
+          ;;
           ;; Get actual index, since we prepended `kmacro-ring'
           ;; with `last-kbd-macro' in selection.
-          (let ((actual-index (1- chosen-kmacro-number)))
+          (let ((actual-index (1- chosen-kmacro-index)))
             ;; Temporarily change the variables to retrieve the correct
-            ;; settings.  Mainly, want the macro counter to persist, which
+            ;; settings.  Mainly, we want the macro counter to persist, which
             ;; automatically happens when cycling the ring.
             (seq-let (last-kbd-macro kmacro-counter kmacro-counter-format-start)
                 (nth actual-index kmacro-ring)
               (kmacro-call-macro (or arg 1) t)
               ;; Once done, put updated variables back into the ring.
-              (setf (seq-elt kmacro-ring actual-index)
+              (setf (elt kmacro-ring actual-index)
                     (list last-kbd-macro
                           kmacro-counter
                           kmacro-counter-format))))))
