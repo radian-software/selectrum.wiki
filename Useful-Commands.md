@@ -236,65 +236,58 @@ See also [Using swiper in an org buffer](#using-swiper-in-an-org-buffer).
 (defvar selectrum-swiper-history nil "Submission history for `selectrum-swiper'.")
 (autoload 'selectrum-read "selectrum")
 (defun selectrum-swiper ()
-  "Search for a matching line and jump to the beginning of its text.  Obeys narrowing."
+  "Search for a matching line and jump to the beginning of its text.
+The default candidate is a non-empty line closest to point.
+This command obeys narrowing."
   (interactive)
-  (let* ((selectrum-should-sort-p nil)
-         ;; Get the current line number for determining the travel distance.
-         (current-line-number (line-number-at-pos (point) t))
+  (let ((selectrum-should-sort-p nil)
+        ;; Get the current line number for determining the travel distance.
+        (current-line-number (line-number-at-pos (point) t)))
+    (cl-multiple-value-bind (default-candidate formatted-candidates)
+        (cl-loop
+              with buffer-lines = (split-string (buffer-string) "\n")
+              with number-format = (concat "L%0"
+                                           (number-to-string
+                                            (length (number-to-string
+                                                     (length buffer-lines))))
+                                           "d: ")
 
-         (default-cand-and-line-choices
-           (cl-loop
-            with minimum-line-number = (line-number-at-pos (point-min) t)
-            with buffer-text-lines = (split-string (buffer-string) "\n")
-            with number-format = (concat
-                                  "L%0"
-                                  (number-to-string
-                                   (length (number-to-string
-                                            (length buffer-text-lines))))
-                                  "d: ")
+              with formatted-candidates = nil
+              for line-text in buffer-lines
+              for num = (line-number-at-pos (point-min) t) then (1+ num)
 
-            with closest-candidate = nil
-            with distance-to-current-line = nil
-            with smallest-distance-to-current-line = most-positive-fixnum
+              with default-candidate = nil
+              for prev-distance-to-current-line
+              = 1.0e+INF then distance-to-current-line
+              for distance-to-current-line = (abs (- current-line-number num))
 
-            with formatted-line = nil
-            with formatted-lines = nil
-
-            for txt in buffer-text-lines
-            for num = minimum-line-number then (1+ num)
-            unless (string-empty-p txt) ; Just skip empty lines.
-            do
-            (setq formatted-line (propertize
-                                  txt
-                                  'selectrum-candidate-display-prefix
-                                  (propertize
-                                   (format number-format num)
-                                   'face 'completions-annotations)
-                                  'line-num num)
-                  distance-to-current-line (abs (- current-line-number num)))
-            (push formatted-line formatted-lines)
-            (when (< distance-to-current-line
-                     smallest-distance-to-current-line)
-              (setq smallest-distance-to-current-line distance-to-current-line
-                    closest-candidate formatted-line))
-            finally return (cons closest-candidate
-                                 (nreverse formatted-lines))))
-         (default-cand (car default-cand-and-line-choices))
-         (line-choices (cdr default-cand-and-line-choices))
-
-         ;; Get the matching line.
-         (chosen-line (selectrum-read "Jump to matching line: "
-                                      line-choices
-                                      :default-candidate default-cand
-                                      :history 'selectrum-swiper-history
-                                      :require-match t
-                                      :no-move-default-candidate t))
-
-         (chosen-line-number (get-text-property 0 'line-num chosen-line)))
-
-    (push-mark (point) t)
-    (forward-line (- chosen-line-number current-line-number))
-    (beginning-of-line-text 1)))
+              unless (string-empty-p line-text) ; Just skip empty lines.
+              do
+              (push (propertize line-text
+                                'selectrum-candidate-display-prefix
+                                (propertize (format number-format num)
+                                            'face 'completions-annotations)
+                                'line-num num)
+                    formatted-candidates)
+              ;; Find if we’ve started to move away from the current line.
+              (when (and (null default-candidate)
+                         (> distance-to-current-line
+                            prev-distance-to-current-line))
+                (setq default-candidate (cl-second formatted-candidates)))
+              finally return (cl-values default-candidate
+                                        (nreverse formatted-candidates)))
+      (let ((chosen-line-number
+             (get-text-property
+              0 'line-num
+              (selectrum-read "Jump to matching line: "
+                              formatted-candidates
+                              :default-candidate default-candidate
+                              :history 'selectrum-swiper-history
+                              :require-match t
+                              :no-move-default-candidate t))))
+        (push-mark (point) t)
+        (forward-line (- chosen-line-number current-line-number))
+        (beginning-of-line-text 1)))))
 ```
 
 
