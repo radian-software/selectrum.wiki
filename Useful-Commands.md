@@ -263,17 +263,18 @@ This command obeys narrowing."
 
               unless (string-empty-p line-text) ; Just skip empty lines.
               do
+              ;; Find if we’ve started to move away from the current line.
+              (when (and (null default-candidate)
+                         (> distance-to-current-line
+                            prev-distance-to-current-line))
+                (setq default-candidate (car formatted-candidates)))
+              ;; Format current line and collect candidate.
               (push (propertize line-text
                                 'selectrum-candidate-display-prefix
                                 (propertize (format number-format num)
                                             'face 'completions-annotations)
                                 'line-num num)
                     formatted-candidates)
-              ;; Find if we’ve started to move away from the current line.
-              (when (and (null default-candidate)
-                         (> distance-to-current-line
-                            prev-distance-to-current-line))
-                (setq default-candidate (cl-second formatted-candidates)))
               finally return (cl-values default-candidate
                                         (nreverse formatted-candidates)))
       (let ((chosen-line-number
