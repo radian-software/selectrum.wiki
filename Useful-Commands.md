@@ -243,7 +243,7 @@ This command obeys narrowing."
   (let ((selectrum-should-sort-p nil)
         ;; Get the current line number for determining the travel distance.
         (current-line-number (line-number-at-pos (point) t)))
-    (cl-multiple-value-bind (default-candidate formatted-candidates)
+    (cl-destructuring-bind (default-candidate formatted-candidates)
         (cl-loop
               with buffer-lines = (split-string (buffer-string) "\n")
               with number-format = (concat "L%0"
@@ -254,29 +254,31 @@ This command obeys narrowing."
 
               with formatted-candidates = nil
               for line-text in buffer-lines
-              for num = (line-number-at-pos (point-min) t) then (1+ num)
+              for line-num = (line-number-at-pos (point-min) t) then (1+ line-num)
 
               with default-candidate = nil
-              for prev-distance-to-current-line
-              = 1.0e+INF then distance-to-current-line
-              for distance-to-current-line = (abs (- current-line-number num))
+              with prev-distance-to-default-cand = 1.0e+INF ; This updated later.
+              for distance-to-default-cand = (abs (- current-line-number line-num))
 
               unless (string-empty-p line-text) ; Just skip empty lines.
               do
               ;; Find if we’ve started to move away from the current line.
-              (when (and (null default-candidate)
-                         (> distance-to-current-line
-                            prev-distance-to-current-line))
-                (setq default-candidate (car formatted-candidates)))
+              (when (null default-candidate)
+                (when (> distance-to-default-cand
+                         prev-distance-to-default-cand)
+                  (setq default-candidate (cl-first formatted-candidates)))
+                (setq prev-distance-to-default-cand distance-to-default-cand))
+
               ;; Format current line and collect candidate.
               (push (propertize line-text
                                 'selectrum-candidate-display-prefix
-                                (propertize (format number-format num)
+                                (propertize (format number-format line-num)
                                             'face 'completions-annotations)
-                                'line-num num)
+                                'line-num line-num)
                     formatted-candidates)
-              finally return (cl-values default-candidate
-                                        (nreverse formatted-candidates)))
+
+              finally return (list default-candidate
+                                   (nreverse formatted-candidates)))
       (let ((chosen-line-number
              (get-text-property
               0 'line-num
