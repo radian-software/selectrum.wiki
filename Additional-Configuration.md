@@ -181,6 +181,26 @@ Older versions of projectile used ido as default completion system. With such an
 (setq x-gtk-resize-child-frames 'resize-mode) ; only for Gnome users
 ``` 
 
+## Display candidates in a [posframe](https://github.com/tumashu/posframe/)
+
+A simple example to show the use of posframes with `selectrum-display-action`:
+
+```elisp
+(setq selectrum-display-action '(display-buffer-show-in-posframe))
+
+(defun display-buffer-show-in-posframe (buffer _alist)
+  (frame-root-window
+   (posframe-show buffer
+                  :min-height 10
+                  :min-width (frame-width)
+                  :internal-border-width 1
+                  :left-fringe 8
+                  :right-fringe 8
+                  :poshandler 'posframe-poshandler-frame-bottom-left-corner)))
+
+(add-hook 'minibuffer-exit-hook 'posframe-delete-all)
+```
+
 ## Handle completion order for refs in [magit](https://github.com/magit/magit) with [prescient](https://github.com/raxod502/prescient.el)
 
 ```elisp
