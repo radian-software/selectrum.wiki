@@ -159,6 +159,19 @@ Older versions of projectile used ido as default completion system. With such an
 
 ## Display minibuffer in a child frame with [mini-frame](https://github.com/muffinmad/emacs-mini-frame)
 
+Make sure you have
+
+```elisp
+(mini-frame-mode +1)
+
+;; Make sure you don't override the display action:
+; (setq selectrum-display-action nil)
+```
+
+to enable mini-frame support. With more recent Emacs versions (27.2 and above), selectrum will use a mini-frame automatically when you don't have a custom `selectrum-display-action` defined.
+
+For older versions, you may also need the following fix, see #169:
+
 ```elisp
 ;; workaround bug#44080, should be fixed in version 27.2 and above, see #169
 (define-advice fit-frame-to-buffer (:around (f &rest args) dont-skip-ws-for-mini-frame)
