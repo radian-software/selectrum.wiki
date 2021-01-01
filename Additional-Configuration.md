@@ -101,36 +101,13 @@ documentation and its wiki.
 ;; No unnecessary computation delay after injection.
 (add-hook 'embark-setup-hook 'selectrum-set-selected-candidate)
 
-(add-hook 'embark-input-getters
-          (defun embark-selectrum-input-getter+ ()
-            (when selectrum-active-p
-              (let ((input (selectrum-get-current-input)))
-                (if minibuffer-completing-file-name
-                    ;; Only get the input used for matching.
-                    (file-name-nondirectory input)
-                  input)))))
-                  
 ;; The following is not selectrum specific but included here for convenience.
 ;; If you don't want to use which-key as a key prompter skip the following code.
 
 (setq embark-action-indicator
-      (defun embark-which-key-setup+ ()
-        (let ((help-char nil)
-              (which-key-show-transient-maps t)
-              (which-key-replacement-alist
-               (cons '(("^[0-9-]\\|kp-[0-9]\\|kp-subtract\\|C-u$" . nil) . ignore)
-                     which-key-replacement-alist)))
-          (setq-local which-key-show-prefix nil)
-          (setq-local which-key-persistent-popup t)
-          (which-key--update)))
+      (lambda (map) (which-key--show-keymap "Embark" map nil nil 'no-paging)
+        #'which-key--hide-popup-ignore-command)
       embark-become-indicator embark-action-indicator)
-
-(add-hook 'embark-pre-action-hook
-          (defun embark-which-key-tear-down+ ()
-            (kill-local-variable 'which-key-persistent-popup)
-            (kill-local-variable 'which-key-show-prefix)
-            (unless which-key-persistent-popup
-              (which-key--hide-popup-ignore-command))))
 ```
 
 ## Correcting spelling errors with [flyspell-correct](https://github.com/d12frosted/flyspell-correct)
