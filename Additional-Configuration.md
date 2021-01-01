@@ -85,14 +85,18 @@ specific). For available commands and other embark configurations see the embark
 documentation and its wiki.
 
 ```elisp
-(add-hook 'embark-target-finders 'selectrum-get-current-candidate)
-          
+(add-hook 'embark-target-finders
+	  (defun current-candidate+category ()
+	    (cons (selectrum--get-meta 'category)
+		  (selectrum-get-current-candidate))))
+
 (add-hook 'embark-candidate-collectors
-          (defun embark-selectrum-candidates+ ()
+          (defun current-candidates+category ()
             (when selectrum-active-p
-              (selectrum-get-current-candidates
-               ;; Pass relative file names for dired.
-               minibuffer-completing-file-name))))
+	      (cons (selectrum--get-meta 'category) 
+		    (selectrum-get-current-candidates
+		     ;; Pass relative file names for dired.
+		     minibuffer-completing-file-name)))))
 
 ;; No unnecessary computation delay after injection.
 (add-hook 'embark-setup-hook 'selectrum-set-selected-candidate)
