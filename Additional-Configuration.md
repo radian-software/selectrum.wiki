@@ -87,8 +87,9 @@ documentation and its wiki.
 ```elisp
 (add-hook 'embark-target-finders
 	  (defun current-candidate+category ()
-	    (cons (selectrum--get-meta 'category)
-		  (selectrum-get-current-candidate))))
+            (when selectrum-active-p
+	      (cons (selectrum--get-meta 'category)
+		    (selectrum-get-current-candidate)))))
 
 (add-hook 'embark-candidate-collectors
           (defun current-candidates+category ()
