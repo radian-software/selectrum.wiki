@@ -197,6 +197,16 @@ A simple example to show the use of posframes with `selectrum-display-action`:
 (add-hook 'minibuffer-exit-hook 'posframe-delete-all)
 ```
 
+## Completion with [magit](https://github.com/magit/magit)
+
+Without explicitly setting this the candidates won't be sorted with [prescient](https://github.com/raxod502/prescient.el) if you have it enabled.
+
+```elisp
+(setq magit-completing-read-function #'selectrum-completing-read)
+```
+
+See below for alternative approach.
+
 ## Handle completion order for refs in [magit](https://github.com/magit/magit) with [prescient](https://github.com/raxod502/prescient.el)
 
 ```elisp
