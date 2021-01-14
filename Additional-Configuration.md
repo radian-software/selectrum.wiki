@@ -60,21 +60,18 @@ The built-in `file-name-shadow-mode` works with selectrum out of the box. For ex
 ```
 ## Filtering with [orderless](https://github.com/oantolin/orderless)
 
+Selectrum does support `completion-styles` so when you configured them for orderless
+filtering and highlighting is done by it already:
+
+```elisp
+(setq completion-styles '(orderless))
+```
+
+However `completion-styles` do filtering and highlighting in on step, the approach of Selectrum to only highlight the actually displayed candidates is more efficient so it is recommended to use:
+
 ```elisp
 (setq selectrum-refine-candidates-function #'orderless-filter)
 (setq selectrum-highlight-candidates-function #'orderless-highlight-matches)
-;; If you also configure `completion-styles` for orderless you might want to use the 
-;; following advice because orderless isn't well suited for initial gathering of 
-;; candidates by completion in region.
-(advice-add #'completion--category-override :filter-return
-            (defun completion-in-region-style-setup+ (res)
-              "Fallback to default styles for region completions with orderless."
-              (or res
-                  ;; Don't use orderless for initial candidate gathering.
-                  (and completion-in-region-mode-predicate
-                       (not (minibufferp))
-                       (equal '(orderless) completion-styles)
-                       '(basic partial-completion emacs22)))))
 ```
 
 ## Minibuffer-actions with [embark](https://github.com/oantolin/embark/)
