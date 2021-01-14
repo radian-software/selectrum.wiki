@@ -67,7 +67,7 @@ filtering and highlighting is done by it already:
 (setq completion-styles '(orderless))
 ```
 
-However `completion-styles` do filtering and highlighting in on step, the approach of Selectrum to only highlight the actually displayed candidates is more efficient so it is recommended to use:
+However `completion-styles` do filter and highlight in a single step, the approach of Selectrum to only highlight the actually displayed candidates is more efficient so it is recommended to use:
 
 ```elisp
 (setq selectrum-refine-candidates-function #'orderless-filter)
