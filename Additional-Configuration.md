@@ -76,38 +76,7 @@ However `completion-styles` do filter and highlight in a single step, the approa
 
 ## Minibuffer-actions with [embark](https://github.com/oantolin/embark/)
 
-You should bind embark commands like `embark-act`, `embark-act-noexit` and
-`embark-export` in `minibuffer-local-map` (as embark commands are not selectrum
-specific). For available commands and other embark configurations see the embark
-documentation and its wiki.
-
-```elisp
-(defun current-candidate+category ()
-  (when selectrum-active-p
-    (cons (selectrum--get-meta 'category)
-          (selectrum-get-current-candidate))))
-
-(add-hook 'embark-target-finders #'current-candidate+category)
-
-(defun current-candidates+category ()
-  (when selectrum-active-p
-    (cons (selectrum--get-meta 'category)
-          (selectrum-get-current-candidates
-           ;; Pass relative file names for dired.
-           minibuffer-completing-file-name))))
-
-(add-hook 'embark-candidate-collectors #'current-candidates+category)
-;; No unnecessary computation delay after injection.
-(add-hook 'embark-setup-hook 'selectrum-set-selected-candidate)
-
-;; The following is not selectrum specific but included here for convenience.
-;; If you don't want to use which-key as a key prompter skip the following code.
-
-(setq embark-action-indicator
-      (lambda (map) (which-key--show-keymap "Embark" map nil nil 'no-paging)
-        #'which-key--hide-popup-ignore-command)
-      embark-become-indicator embark-action-indicator)
-```
+Embark now works out of the box with Selectrum. All you need to do is bind embark commands like `embark-act`, `embark-act-noexit` and `embark-export` in `minibuffer-local-map` (as embark commands are not selectrum specific). For available commands and other embark configurations see the embark documentation and its wiki.
 
 ## Correcting spelling errors with [flyspell-correct](https://github.com/d12frosted/flyspell-correct)
 
