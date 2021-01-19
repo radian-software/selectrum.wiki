@@ -1,4 +1,4 @@
-You can use the following, see #218:
+You can use the following, see [here](https://github.com/raxod502/selectrum/issues/218):
 
 ```elisp
 (defun selectrum-fido-backward-updir ()
