@@ -199,6 +199,8 @@ SLIME is old enough that it doesn't obey the `completion-in-region-function` API
 
 ## Improve the completion of `multi-occur`.
 
+**NOTE**: This command is provided by [Consult](https://github.com/minad/consult/), see consult-multi-occur.
+
 `multi-occur` reads a list of buffers to search in. Unfortunately the default Emacs implementation does not interact well with selectrum, since it does not use `completing-read-multiple`. Instead it reads each buffer separately.
 
 By overwriting the default `multi-occur`, this issue can be fixed:
