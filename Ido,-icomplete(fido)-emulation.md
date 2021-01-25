@@ -43,8 +43,5 @@ You can use the following, see [here](https://github.com/raxod502/selectrum/issu
 Ido like horizontal display:
 
 ``` elisp
-(setq-default selectrum-display-style-cycle-list
-              '((horizontal :prompt-separator "" :before-candidates "{" :after-candidates "}")
-                (vertical)))
-(setq-default selectrum-display-style (car selectrum-display-style-cycle-list))
+(setq-default selectrum-display-style '(horizontal))
 ```
