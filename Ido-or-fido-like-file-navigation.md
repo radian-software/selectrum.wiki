@@ -39,3 +39,12 @@ You can use the following, see [here](https://github.com/raxod502/selectrum/issu
 (define-key selectrum-minibuffer-map (kbd "DEL") 'selectrum-fido-backward-updir)
 (define-key selectrum-minibuffer-map (kbd "C-d") 'selectrum-fido-delete-char)
 ```
+
+Ido like horizontal display:
+
+``` elisp
+  (setq-default selectrum-display-style-cycle-list
+                '((horizontal :prompt-separator "" :before-candidates "{" :after-candidates "}")
+                  (vertical)))
+  (setq-default selectrum-display-style (car selectrum-display-style-cycle-list))
+```
