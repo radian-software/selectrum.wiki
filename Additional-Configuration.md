@@ -212,16 +212,4 @@ By overwriting the default `multi-occur`, this issue can be fixed:
   (occur-1 regexp nlines bufs))
 ```
 
-Alternatively, if you are hesitant in overwriting Emacs functions, you can define your own function and use it instead of `multi-occur`.
-
-``` elisp
-(defun my-multi-occur (bufs regexp &optional nlines)
-  (interactive (cons
-                (mapcar #'get-buffer
-                        (completing-read-multiple "Buffer: "
-                                                  #'internal-complete-buffer))
-                (occur-read-primary-args)))
-  (multi-occur regexp nlines bufs))
-```
-
 See also https://github.com/raxod502/selectrum/issues/226
