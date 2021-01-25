@@ -55,6 +55,8 @@ The built-in `file-name-shadow-mode` works with selectrum out of the box. For ex
 
 ## Sorting for M-x with [amx](https://github.com/DarwinAwardWinner/amx)
 
+**NOTE**: It is recommend to use Prescient instead.
+
 ```elisp
 (setq amx-backend 'selectrum)
 ```
@@ -76,7 +78,7 @@ However `completion-styles` do filter and highlight in a single step, the approa
 
 ## Minibuffer-actions with [embark](https://github.com/oantolin/embark/)
 
-Embark now works out of the box with Selectrum. All you need to do is bind embark commands like `embark-act`, `embark-act-noexit` and `embark-export` in `minibuffer-local-map` (as embark commands are not selectrum specific). For available commands and other embark configurations see the embark documentation and its wiki.
+Embark now works out of the box with Selectrum. All you need to do is bind embark commands like `embark-act` in `minibuffer-local-map`, since Embark commands are not Selectrum-specific. Note that you might want to bind `embark-act` even globally since it provides general context sensitive actions. For available commands and other embark configurations see the embark documentation and its wiki.
 
 ## Correcting spelling errors with [flyspell-correct](https://github.com/d12frosted/flyspell-correct)
 
