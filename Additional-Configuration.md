@@ -143,27 +143,14 @@ For older versions, you may also need the following fix, see #169:
 To use mini-frame for display at point you can make use of posframe handlers position calculation:
 
 ```elisp
-(setq mini-frame-show-parameters
-      (lambda ()
-        (let* ((info
-                `(:position-info ,(posn-at-point)
-                  :x-pixel-offset 0
-                  :y-pixel-offset 0
-                  :font-height ,(posframe--get-font-height (point))
-                  :parent-window ,(selected-window)
-                  :parent-frame-width ,(frame-pixel-width)
-                  :parent-frame-height ,(frame-pixel-height)
-                  :header-line-height ,(window-header-line-height)
-                  :tab-line-height ,(if (functionp 'window-tab-line-height)
-                                        (window-tab-line-height)
-                                      0)))
+(setq mini-frame-show-parameters                                        
+      (lambda ()                                                                
+        (let* ((info (posframe-poshandler-argbuilder))
                (posn (posframe-poshandler-point-bottom-left-corner info))
                (left (car posn))
                (top (cdr posn)))
           `((left . ,left)
-            (top . ,top)
-            (width . 80)
-            (height . 1)))))
+            (top . ,top)))))
 ```
 
 
