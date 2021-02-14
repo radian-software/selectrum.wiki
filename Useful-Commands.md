@@ -1174,66 +1174,45 @@ do the opposite."
                                    ;; other lines don't.
                                    ;; (or "\n\n" "\n*")
                                    "\n" (not blank))))))
-    (save-match-data
-      (save-selected-window
-        (completing-read
-         "Info Sub-Topic: "
-         (with-temp-buffer
-           ;; Some nodes created from multiple files.
-           (info top-node (current-buffer))
-           (goto-char (point-min))
-           (cl-loop while (re-search-forward sub-topic-format nil t)
-                 do (forward-line 0)         ; Go back to start of line.
-                 collect (match-string 1) into node-names
-                 collect (match-string 2) into descriptions
-                 ;; If a node has a description, it helps if that description is
-                 ;; also searchable.  For the normal `*Completions*' buffer, that
-                 ;; can be done using regular annotation data.  For Selectrum,
-                 ;; (in which annotations can't currently be matched against),
-                 ;; this can be done by including the annotation in the
-                 ;; displayed text and setting the `selectrum-candidate-full'
-                 ;; property to be the actual node name.
-                 finally return
-                 (if selectrum-mode
-                     (cl-mapcar (lambda (node-name description)
-                                  (propertize
-                                   (concat
-                                    node-name
-                                    (when description
-                                      (propertize
-                                       (concat " - "
-                                               (replace-regexp-in-string
-                                                "\n" ""
-                                                (replace-regexp-in-string
-                                                 " +" " " description)))
-                                       'face 'completions-annotations)))
-                                   'selectrum-candidate-full
-                                   node-name))
-                                node-names descriptions)
-                   (let ((name-desc-pairs
-                          (cl-mapcar (lambda (node-name description)
-                                       (cons node-name
-                                             (when description
-                                               (concat
-                                                " - "
-                                                (replace-regexp-in-string
-                                                 "\n" ""
+    (let ((candidates
+           (save-selected-window
+             (save-match-data
+               (with-temp-buffer
+                 ;; Some nodes created from multiple files.
+                 (info top-node (current-buffer))
+                 (goto-char (point-min))
+                 (cl-loop while (re-search-forward sub-topic-format nil t)
+                       do (forward-line 0)         ; Go back to start of line.
+                       collect (match-string 1) into node-names
+                       collect (match-string 2) into descriptions
+                       ;; If a node has a description, it helps if that description is
+                       ;; also searchable.  For the normal ‘*Completions*’ buffer, that
+                       ;; can be done using regular annotation data.  For Selectrum,
+                       ;; (in which annotations can't currently be matched against),
+                       ;; this can be done by including the annotation in the
+                       ;; displayed text and setting the ‘selectrum-candidate-full’
+                       ;; property to be the actual node name.
+                       finally return
+                       (cl-mapcar (lambda (node-name description)
+                                    (cons
+                                     (concat
+                                      node-name
+                                      (when description
+                                        (propertize
+                                         (concat " - "
                                                  (replace-regexp-in-string
-                                                  " +" " " description))))))
-                                     node-names descriptions)))
-                     (lambda (input predicate action)
-                       (if (eq action 'metadata)
-                           `(metadata
-                             (annotation-function
-                              . ,(lambda (cand)
-                                   (cdr (assoc cand name-desc-pairs))))
-                             (display-sort-function . identity)
-                             (cycle-sort-function . identity))
-                         (complete-with-action action
-                                               name-desc-pairs
-                                               input
-                                               predicate)))))))
-         nil t nil 'selectrum-info-history)))))
+                                                  "\n" ""
+                                                  (replace-regexp-in-string
+                                                   " +" " " description)))
+                                         'face 'completions-annotations)))
+                                     node-name))
+                                  node-names descriptions)))))))
+
+      (cdr (assoc (completing-read
+                   "Info Sub-Topic: "
+                   candidates
+                   nil t nil 'selectrum-info-history)
+                  candidates)))))
 
 ;;;###autoload
 (defun selectrum-info (other-window-opposite-p &optional top-node)
