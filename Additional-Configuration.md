@@ -69,10 +69,10 @@ filtering and highlighting is done by it already:
 (setq completion-styles '(orderless))
 ```
 
-However `completion-styles` do filter and highlight in a single step, the approach of Selectrum to only highlight the actually displayed candidates is more efficient so it is recommended to use:
+However `completion-styles` do filter and highlight in a single step, the approach of Selectrum to only highlight the actually displayed candidates is more efficient so it is recommended to also configure:
 
 ```elisp
-(setq selectrum-refine-candidates-function #'orderless-filter)
+(setq orderless-skip-highlighting (lambda () selectrum-active-p))
 (setq selectrum-highlight-candidates-function #'orderless-highlight-matches)
 ```
 
