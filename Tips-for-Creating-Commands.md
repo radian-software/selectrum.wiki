@@ -26,7 +26,7 @@ a few:
    `propertize`, and then retrieve that property from the selected candidate
    using `get-text-property`. One shortcoming to this approach is that
    `completing-read` tends to remove text properties when
-   completing. `selectrum-read` does not have that limitation, but by using it,
+   completing. `selectrum--read` does not have that limitation, but by using it,
    your command is no longer compatible with other completion frameworks, such
    as [Icomplete][icomplete].
 
@@ -175,18 +175,18 @@ candidate. There are two main consequences of this approach:
 ## Sorting Candidates
 Generally, candidates are sorted using the function found in the variable
 `selectrum-preprocess-candidates-function` and according the value of
-`selectrum-should-sort-p`. This is not the same as moving the default candidate
+`selectrum-should-sort`. This is not the same as moving the default candidate
 to the top of the list, which is determined by the `no-move-default-candidate`
-parameter of `selectrum-read`.
+parameter of `selectrum--read`.
 
 In a custom Selectrum command, you can disable the sorting of candidates
 (independent of whether the default candidate will be moved) by wrapping your
-completing code in a `let` expression and setting `selectrum-should-sort-p` to
+completing code in a `let` expression and setting `selectrum-should-sort` to
 `nil`. By default, Selectrum sorts candidates by length, displaying shorter
 candidates at the top of the list.
 
 ```elisp
-(let ((selectrum-should-sort-p nil))
+(let ((selectrum-should-sort nil))
   (completing-read "Not sorted by length: "
                    '("longest" "short" "longer")))
 ```
