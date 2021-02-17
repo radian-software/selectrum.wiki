@@ -72,7 +72,7 @@ filtering and highlighting is done by it already:
 However `completion-styles` do filter and highlight in a single step, the approach of Selectrum to only highlight the actually displayed candidates is more efficient so it is recommended to also configure:
 
 ```elisp
-(setq orderless-skip-highlighting (lambda () selectrum-active-p))
+(setq orderless-skip-highlighting (lambda () selectrum-is-active))
 (setq selectrum-highlight-candidates-function #'orderless-highlight-matches)
 ```
 
@@ -94,7 +94,7 @@ When `flyspell-correct` provides candidates to `completing-read`, it appends alt
 ;; Not needed for newer versions of `flyspell-correct'.
 (advice-add 'flyspell-correct-dummy :around
               (defun my--fsc-wrapper (func &rest args)
-                (let ((selectrum-should-sort-p nil))
+                (let ((selectrum-should-sort nil))
                   (apply func args))))
 ```
 
@@ -193,7 +193,7 @@ See below for alternative approach.
   (let ((res (funcall orig namespaces format sortby)))
     (if (or sortby
             magit-list-refs-sortby
-            (not selectrum-should-sort-p))
+            (not selectrum-should-sort))
             res
       (prescient-sort res))))
 ```
