@@ -137,7 +137,7 @@ This is like `yank-pop'.  The differences are:
 - This doesn't delete the text just pasted if the previous
   command is `yank'."
   (interactive "P")
-  (let* ((selectrum-should-sort-p nil)
+  (let* ((selectrum-should-sort nil)
          (text nil))
     (setq text
           (completing-read "Yank: "
@@ -165,7 +165,7 @@ This command also provides completion, but otherwise acts as close to the origin
  (interactive "*P")
  (if arg (yank-pop arg)
    (let* ((old-last-command last-command)
-          (selectrum-should-sort-p nil)
+          (selectrum-should-sort nil)
           (enable-recursive-minibuffers t)
           (text (completing-read
                  "Yank: "
@@ -202,7 +202,7 @@ into search:
    (let* ((history (if isearch-regexp
                        regexp-search-ring
                      search-ring))
-          (selectrum-should-sort-p nil)
+          (selectrum-should-sort nil)
           (x (completing-read "Isearch History: " history)))
      (setq isearch-new-string x)
      (setq isearch-new-message x)))
@@ -215,7 +215,7 @@ into search:
                                 (car regexp-search-ring))
                           (cdr search-ring)
                           (cdr regexp-search-ring)))
-         (selectrum-should-sort-p nil)
+         (selectrum-should-sort nil)
          (x (completing-read "Isearch History: " history)))
     (isearch-forward (member x regexp-search-ring) t)
     (setq isearch-yank-flag t)
@@ -242,7 +242,7 @@ See also [Using swiper in an org buffer](#using-swiper-in-an-org-buffer).
 The default candidate is a non-empty line closest to point.
 This command obeys narrowing."
   (interactive)
-  (let ((selectrum-should-sort-p nil)
+  (let ((selectrum-should-sort nil)
         ;; Get the current line number for determining the travel distance.
         (current-line-number (line-number-at-pos (point) t)))
     (cl-destructuring-bind (default-candidate formatted-candidates)
@@ -339,7 +339,7 @@ A heading is assumed to be on only one line. "
   (interactive)
   ;; Signal a `user-error' if we don't have a regexp for this major mode.
   (if-let ((heading-regexp (alist-get major-mode selectrum-outline-formats)))
-      (let ((selectrum-should-sort-p nil) ; Headings should stay in order of appearance.
+      (let ((selectrum-should-sort nil) ; Headings should stay in order of appearance.
             ;; Get the basic information of each heading in the accessible
             ;; portion of the buffer.
             (buffer-lines (split-string (buffer-string) "\n"))
@@ -465,7 +465,7 @@ macros with an empty display string (e.g., ones made entirely of mouse clicks)
 are not shown."
   (interactive "p")
   (if (or last-kbd-macro kmacro-ring)
-      (let* ((selectrum-should-sort-p nil)
+      (let* ((selectrum-should-sort nil)
              (numbered-kmacros
               (cl-loop
                     ;; The most recent macro is not on the ring, so it must be
@@ -553,7 +553,7 @@ Currently truncates line if longer than window body width."
       ;; If the first marker is not placed (though it probably exists),
       ;; assume that no valid marks exist.
       (user-error "selectrum-marks: No marks currently exist.")
-    (let* ((selectrum-should-sort-p nil)
+    (let* ((selectrum-should-sort nil)
            (formatted-candidates
             (save-excursion
               (cl-loop with window-width = (window-body-width (minibuffer-window))
@@ -635,7 +635,7 @@ Currently truncates line if longer than window body width."
                                   (not (markerp (cdr-safe elem))))
                                 evil-markers-alist)
                   #'car-less-than-car)))
-      (let* ((selectrum-should-sort-p nil)
+      (let* ((selectrum-should-sort nil)
              (formatted-candidates
               (save-excursion
                 (cl-loop with window-width = (window-body-width (minibuffer-window))
@@ -767,7 +767,7 @@ current buffer at point.  Positions are moved to.  Frame and
 window configurations are applied."
 
   (interactive)
-  (let* ((selectrum-should-sort-p nil)
+  (let* ((selectrum-should-sort nil)
          (formatted-registers
           ;; Want to combine formatting and action function, so that we only
           ;; have to check the type of the register contents once.
@@ -1036,7 +1036,7 @@ This is based on the same feature found in Counsel.
 (defun selectrum-recentf ()
   "Open a recently used file (including XDG)."
   (interactive)
-  (let* ((selectrum-should-sort-p nil)
+  (let* ((selectrum-should-sort nil)
          (all-recent-files
           (append (mapcar #'substring-no-properties
                           recentf-list)
@@ -1081,7 +1081,7 @@ Switch to open buffer or recent file. Narrow to hidden buffer with `" "` prefix,
 
 (defun selectrum-switch-buffer+ ()
   (interactive)
-  (let* ((selectrum-should-sort-p nil)
+  (let* ((selectrum-should-sort nil)
          (candidates
           (let* ((cb (window-buffer
                       (minibuffer-selected-window)))
@@ -1154,7 +1154,7 @@ do the opposite."
   "Create and select from a list of Info nodes found in the parent node TOP-NODE."
   (let (;; It's reasonable to assume that sections are intentionally
         ;; ordered in a certain way, so we preserve that order.
-        (selectrum-should-sort-p nil)
+        (selectrum-should-sort nil)
         ;; Headers look like "* Some Thing::      Description",
         ;; where descriptions are optional and might continue on
         ;; the next line.
@@ -1386,7 +1386,7 @@ will search current project, if begin with 'o ' then will search org-directory.
                                   (shell-command-to-string (grep-expand-template command input)) "\n")))
                         `((candidates . ,(funcall prop cs))
                           (input . ,input)))))))
-         (cand (let ((selectrum-should-sort-p nil)
+         (cand (let ((selectrum-should-sort nil)
                      (selectrum-minibuffer-bindings
                       (append
                        selectrum-minibuffer-bindings
@@ -1443,7 +1443,7 @@ will search current project, if begin with 'o ' then will search org-directory.
   "Choose from `imenu' just like `counsel-imenu'."
   (interactive)
   (require 'imenu)
-  (let* ((selectrum-should-sort-p nil)
+  (let* ((selectrum-should-sort nil)
          (candidates (let* ((imenu-auto-rescan t)
                             (items (imenu--make-index-alist t)))
                        ;; remove *Rescan*
@@ -1480,7 +1480,7 @@ will search current project, if begin with 'o ' then will search org-directory.
 (defun im/pages+ ()
   "Fast jump to position just like package `counsel-page'."
   (interactive)
-  (let* ((selectrum-should-sort-p nil)
+  (let* ((selectrum-should-sort nil)
          (cands (let ((lst)
                       (delim "^\014")
                       (current-line (lambda ()
@@ -1568,7 +1568,7 @@ Select a candidate can:
                                                                       (message "Clear Done!"))
                                                              (message "Nothing Done.")))))))
            (face 'font-lock-builtin-face)
-           (selectrum-should-sort-p nil)
+           (selectrum-should-sort nil)
            (current (concat "{} " (mapconcat #'identity
                                              (sort
                                               (mapcar (lambda (w)
