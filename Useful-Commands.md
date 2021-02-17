@@ -1,4 +1,4 @@
-When creating commands based on Selectrum, try to think about whether they actually need to use `selectrum-read` specifically. Can you make them work using just `completing-read`? If so, your commands will be useful to everybody, not just Selectrum users!
+When creating commands based on Selectrum, try to think about whether they actually need to use `selectrum--read` specifically. Can you make them work using just `completing-read`? If so, your commands will be useful to everybody, not just Selectrum users!
 
 There exists the [Consult package](https://github.com/minad/consult/) which provides many of the commands presented on this wiki page. It can be used as a supplement to Selectrum. Consult is compatible with completion systems based on `completing-read` like in particular Selectrum and Icomplete. If you have useful commands, we encourage you to propose them for inclusion in Consult.
 
@@ -227,7 +227,7 @@ into search:
 
 # Jumping to Lines
 
-*Note:* Previous versions of the commands `selectrum-swiper` and `selectrum-outline` had a more generic approach which used the standard `completing-read` function. To bypass some of Emacs's built-in limitations (which may change in the future) and to improve the experience regarding sorting and the default candidate, these commands were changed to use `selectrum-read`. If you wish to see/use the more generic versions, they are still accessible via the `Page History` button.
+*Note:* Previous versions of the commands `selectrum-swiper` and `selectrum-outline` had a more generic approach which used the standard `completing-read` function. To bypass some of Emacs's built-in limitations (which may change in the future) and to improve the experience regarding sorting and the default candidate, these commands were changed to use `selectrum--read`. If you wish to see/use the more generic versions, they are still accessible via the `Page History` button.
 
 ## Swiper-like Jumping to Matching Lines
 
@@ -236,7 +236,7 @@ See also [Using swiper in an org buffer](#using-swiper-in-an-org-buffer).
 
 ```elisp
 (defvar selectrum-swiper-history nil "Submission history for `selectrum-swiper'.")
-(autoload 'selectrum-read "selectrum")
+(autoload 'selectrum--read "selectrum")
 (defun selectrum-swiper ()
   "Search for a matching line and jump to the beginning of its text.
 The default candidate is a non-empty line closest to point.
@@ -284,7 +284,7 @@ This command obeys narrowing."
       (let ((chosen-line-number
              (get-text-property
               0 'line-num
-              (selectrum-read "Jump to matching line: "
+              (selectrum--read "Jump to matching line: "
                               formatted-candidates
                               :default-candidate default-candidate
                               :history 'selectrum-swiper-history
@@ -301,7 +301,7 @@ This command obeys narrowing."
 Except for formatting the headings, this command is very similar to the above `selectrum-swiper`. It is functionally similar to `counsel-outline`. The current heading is the default candidate.
 
 ```elisp
-(autoload 'selectrum-read "selectrum")
+(autoload 'selectrum--read "selectrum")
 ((defvar selectrum-outline-history nil
   "History of chosen headings for `selectrum-outline'.")
 
@@ -426,7 +426,7 @@ A heading is assumed to be on only one line. "
 
         ;; Now that candidates formatted, select from candidates.
         (let ((chosen-heading
-               (selectrum-read "Jump to heading: "
+               (selectrum--read "Jump to heading: "
                                (nreverse formatted-headings)
                                :default-candidate default-heading
                                :history 'selectrum-outline-history
@@ -1122,7 +1122,7 @@ Switch to open buffer or recent file. Narrow to hidden buffer with `" "` prefix,
                               files))))
                 `((candidates . ,candidates)
                   (input . ,input))))))
-         (cand (selectrum-read "Switch to: " candidates)))
+         (cand (selectrum--read "Switch to: " candidates)))
     (cond ((member cand recentf-list)
            (find-file cand))
           (t
@@ -1418,7 +1418,7 @@ will search current project, if begin with 'o ' then will search org-directory.
                                            ;; dispatch to rg.el search.
                                            (cond ((eq type 'project) (rg-project input "*"))
                                                  (t                  (rg input "*" dir))))))))))
-                 (selectrum-read "rg: " cands
+                 (selectrum--read "rg: " cands
                                  :initial-input word
                                  :may-modify-candidates t
                                  :history 'selectrum-search-rg-history
