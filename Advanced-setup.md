@@ -3,6 +3,8 @@ allow for a more fully fledged experience similar to
 [Helm](https://github.com/emacs-helm/helm) and
 [Ivy](https://github.com/abo-abo/swiper#ivy):
 
+* [prescient](https://github.com/raxod502/prescient.el) can be used for smart sorting of recently used candidates across commands and also features advanced filtering.
+
 * Useful commands based on `completing-read` are provided by
   [consult](https://github.com/minad/consult). Consult is designed as
   the [counsel](https://github.com/abo-abo/swiper#counsel) equivalent
