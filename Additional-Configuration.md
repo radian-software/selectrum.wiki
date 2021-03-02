@@ -76,6 +76,25 @@ However `completion-styles` do filter and highlight in a single step, the approa
 (setq selectrum-highlight-candidates-function #'orderless-highlight-matches)
 ```
 
+## Use prescient only for sorting
+
+If you only want to sort with prescient you can omit calling `selectrum-prescient-mode` and use:
+
+```elisp
+(setq selectrum-preprocess-candidates-function
+      #'selectrum-prescient--preprocess)
+(add-hook 'selectrum-candidate-selected-hook
+          #'selectrum-prescient--remember)
+(add-hook 'selectrum-candidate-inserted-hook
+          #'selectrum-prescient--remember)
+```
+
+After [this PR](https://github.com/raxod502/prescient.el/pull/100) for merged you can simply do:
+
+```elisp
+(setq selectrum-prescient-enable-filtering nil)
+```
+
 ## Minibuffer-actions with [embark](https://github.com/oantolin/embark/)
 
 Embark now works out of the box with Selectrum. All you need to do is bind embark commands like `embark-act` in `minibuffer-local-map`, since Embark commands are not Selectrum-specific. Note that you might want to bind `embark-act` even globally since it provides general context sensitive actions. For available commands and other embark configurations see the embark documentation and its wiki.
