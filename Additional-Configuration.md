@@ -89,7 +89,7 @@ If you only want to sort with prescient you can omit calling `selectrum-prescien
           #'selectrum-prescient--remember)
 ```
 
-After [this PR](https://github.com/raxod502/prescient.el/pull/100) for merged you can simply do:
+After [this PR](https://github.com/raxod502/prescient.el/pull/100) got merged you can simply do:
 
 ```elisp
 (setq selectrum-prescient-enable-filtering nil)
