@@ -81,17 +81,6 @@ However `completion-styles` do filter and highlight in a single step, the approa
 If you only want to sort with prescient you can omit calling `selectrum-prescient-mode` and use:
 
 ```elisp
-(setq selectrum-preprocess-candidates-function
-      #'selectrum-prescient--preprocess)
-(add-hook 'selectrum-candidate-selected-hook
-          #'selectrum-prescient--remember)
-(add-hook 'selectrum-candidate-inserted-hook
-          #'selectrum-prescient--remember)
-```
-
-After [this PR](https://github.com/raxod502/prescient.el/pull/100) got merged you can simply do:
-
-```elisp
 (setq selectrum-prescient-enable-filtering nil)
 ```
 
