@@ -1420,7 +1420,6 @@ will search current project, if begin with 'o ' then will search org-directory.
                                                  (t                  (rg input "*" dir))))))))))
                  (selectrum--read "rg: " cands
                                  :initial-input word
-                                 :may-modify-candidates t
                                  :history 'selectrum-search-rg-history
                                  :require-match t))))
     (if (string-match "\\`\\(.*?\\):\\([0-9]+\\):\\(.*\\)\\'" cand)
