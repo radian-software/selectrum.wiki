@@ -1,4 +1,4 @@
-When creating commands based on Selectrum, try to think about whether they actually need to use `selectrum--read` specifically. Can you make them work using just `completing-read`? If so, your commands will be useful to everybody, not just Selectrum users!
+When creating commands, which are supposed to work with Selectrum, use the `completing-read` API. This way your command is compatible with every Emacs completion system. The private `selectrum--read` can be used under very special circumstances.
 
 There exists the [Consult package](https://github.com/minad/consult/) which provides many of the commands presented on this wiki page. It can be used as a supplement to Selectrum. Consult is compatible with completion systems based on `completing-read` like in particular Selectrum and Icomplete. If you have useful commands, we encourage you to propose them for inclusion in Consult.
 
