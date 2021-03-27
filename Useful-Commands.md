@@ -1,6 +1,6 @@
-When creating commands, which are supposed to work with Selectrum, use the `completing-read` API. This way your command is compatible with every Emacs completion system. The private `selectrum--read` can be used under very special circumstances.
+When creating commands, which are supposed to work with Selectrum, use the `completing-read` API. This way your command is compatible with every Emacs completion system. The private `selectrum--read` can be used under very special circumstances, but it is generally discouraged. Note that some of the commands on this page do not obey this guideline and can be considered obsolete. They have been superseded by the Consult package.
 
-There exists the [Consult package](https://github.com/minad/consult/) which provides many of the commands presented on this wiki page. It can be used as a supplement to Selectrum. Consult is compatible with completion systems based on `completing-read` like in particular Selectrum and Icomplete. If you have useful commands, we encourage you to propose them for inclusion in Consult.
+The [Consult package](https://github.com/minad/consult/) provides many of the commands presented on this wiki page. It can be used as a supplement to Selectrum. Consult is compatible with completion systems based on `completing-read` like in particular Selectrum and Icomplete. If you have useful commands, we encourage you to propose them for inclusion in Consult.
 
 **Note: all commands on this page expect lexical binding to be enabled, and may fail otherwise. Add `-*- lexical-binding: t -*-` at the top fo the file!**
 
