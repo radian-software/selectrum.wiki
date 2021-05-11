@@ -424,6 +424,11 @@ A heading is assumed to be on only one line. "
                         'face 'completions-annotations))
                       formatted-headings)))))
 
+        ;; Use the last heading as the default candidate, if the current heading
+        ;; wasn't found (such as if we're at the end of the file.
+        (unless default-heading
+          (setq default-heading (car formatted-headings)))
+
         ;; Now that candidates formatted, select from candidates.
         (let ((chosen-heading
                (selectrum--read "Jump to heading: "
