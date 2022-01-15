@@ -90,10 +90,10 @@ Embark now works out of the box with Selectrum. All you need to do is bind embar
 
 ## Correcting spelling errors with [flyspell-correct](https://github.com/d12frosted/flyspell-correct)
 
-The default interface (`flyspell-correct-dummy`), already works with Selectrum. To ensure that you are using the default interface, you can do
+The default interface (`flyspell-correct-completing-read`), already works with Selectrum. To ensure that you are using the default interface, you can do
 
 ```elisp 
-(setq flyspell-correct-interface #'flyspell-correct-dummy)
+(setq flyspell-correct-interface #'flyspell-correct-completing-read)
 ```
 
 When `flyspell-correct` provides candidates to `completing-read`, it appends alternative actions (`[SAVE]`, `[ACCEPT (session)]`, `[ACCEPT (buffer)]`, and `[SKIP]`) to the list of possible spelling corrections. As of 2020 August 28, `flyspell-correct-dummy` no longer allows these candidates to be sorted (meaning that the actions are now always at the end of the candidate list). If you are using an older version, you can achieve the same effect by advising `flyspell-correct-dummy` like below.
